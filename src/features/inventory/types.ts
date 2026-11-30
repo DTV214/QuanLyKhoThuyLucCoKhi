@@ -1,15 +1,3 @@
-/** Mặt hàng rút gọn cho ô chọn hàng / tìm nhanh */
-export type QuickProduct = {
-  id: string;
-  sku: string;
-  name: string;
-  imageUrl: string | null;
-  unitName: string;
-  allowDecimal: boolean;
-  totalQuantity: number;
-  locations: { id: string; code: string; quantity: number }[];
-};
-
 /** Một vị trí (tầng kệ) đang dùng được, có đường dẫn dễ đọc */
 export type LocationOption = {
   id: string;
@@ -46,4 +34,5 @@ export type ProductLite = {
   sku: string;
   unitName: string;
   allowDecimal: boolean;
+  imageUrl: string | null;
 };

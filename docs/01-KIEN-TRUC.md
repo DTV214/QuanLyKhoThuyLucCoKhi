@@ -39,7 +39,7 @@ Chỉ tách thêm `service.ts` khi cùng một nghiệp vụ được gọi từ
 1. `TakeStockDialog` (client) gọi `takeStock({ productId, locationId, quantity, note, date })`.
 2. `features/inventory/actions.ts`: `authorizeAction()` → `takeStockSchema.safeParse()` → `supabase.rpc("fn_stock_out", ...)`.
 3. Postgres `fn_stock_out`: khoá dòng `inventory FOR UPDATE` → kiểm tra đủ hàng → trừ → ghi `stock_movements` → nếu dưới mức tối thiểu ghi `notifications`. Tất cả trong 1 transaction.
-4. Supabase Realtime phát thay đổi bảng `inventory` → `RealtimeSync` ở các trình duyệt khác gọi `router.refresh()` → số mới hiện sau 1–2 giây.
+4. Supabase Realtime phát thay đổi bảng `inventory` → `RealtimeSync` ở các trình duyệt khác tải lại **đúng mặt hàng đó** (và làm mới trang nếu đang mở) → số mới hiện sau vài giây.
 5. Action trả `{ ok: true, data: { remainingAtLocation, totalRemaining, locationCode } }` → toast thông báo.
 
 ## Bảo mật 3 lớp

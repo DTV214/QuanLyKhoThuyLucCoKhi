@@ -3,29 +3,31 @@ import { History } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { HistoryFilters, HistoryList } from "@/features/history";
+import { HistoryFilters } from "@/features/history/components/history-filters";
+import { HistoryList } from "@/features/history/components/history-list";
 import { DEFAULT_DAYS, listMovements, listPeople } from "@/features/history/queries";
 import { historyFiltersSchema } from "@/features/history/schemas";
 import { shiftDate, todayISO } from "@/lib/date";
 import { isManager } from "@/lib/roles";
-import { requireUser } from "@/server/auth/guard";
+import { requireUser, withData } from "@/server/auth/guard";
 import { createServerSupabase } from "@/server/supabase/server";
 
 export const metadata: Metadata = { title: "Lịch sử" };
 
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const user = await requireUser();
   const raw = await searchParams;
   const f = historyFiltersSchema.parse(raw);
-  const manager = isManager(user.role);
   const today = todayISO();
 
   const supabase = await createServerSupabase();
-  const [{ rows, hasMore, limit }, people, product] = await Promise.all([
+  // Nhân viên: RLS chỉ trả dòng của chính họ, và danh sách người không được dùng tới
+  const [user, [{ rows, hasMore, limit }, allPeople, product]] = await withData(requireUser(), Promise.all([
     listMovements(f, today),
-    manager ? listPeople() : Promise.resolve(null),
+    listPeople(),
     f.sp ? supabase.from("products").select("name").eq("id", f.sp).maybeSingle().then((r) => r.data) : Promise.resolve(null),
-  ]);
+  ]));
+  const manager = isManager(user.role);
+  const people = manager ? allPeople : null;
 
   const more = new URLSearchParams(Object.entries(raw).filter(([, v]) => v) as [string, string][]);
   more.set("so", String(Math.min(limit + 50, 500)));

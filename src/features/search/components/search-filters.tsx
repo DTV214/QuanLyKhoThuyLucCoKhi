@@ -1,15 +1,14 @@
 "use client";
 
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useUrlFilters } from "@/hooks/use-url-filters";
+import { CONNECTION_OPTIONS, MEDIA_OPTIONS } from "@/features/products/constants";
+import { FILTER_KEYS, type CatalogOptions, type FilterKey, type Filters } from "@/lib/catalog/types";
 import { SCROLL_ROW } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { CONNECTION_OPTIONS, MEDIA_OPTIONS } from "../constants";
-import type { ProductFormOptions } from "../queries";
 
 const SELECTS = [
   { key: "kho", label: "Kho", src: "warehouses" },
@@ -19,25 +18,27 @@ const SELECTS = [
   { key: "xuatxu", label: "Xuất xứ", src: "countries" },
 ] as const;
 
-const FILTER_KEYS = ["kho", "loai", "hang", "vatlieu", "xuatxu", "moichat", "nhietdo", "daunoi", "conhang", "saphet"];
-
-/** Ô tìm + bộ lọc. Mọi lựa chọn lưu trên URL → gửi link cho người khác được, bấm Back vẫn giữ. */
-export function SearchFilters({ options }: { options: ProductFormOptions }) {
-  const { params, update, pending } = useUrlFilters();
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const activeCount = FILTER_KEYS.filter((k) => params.get(k)).length;
+/** Ô tìm + bộ lọc. Trang (SearchView) giữ giá trị và ghi lên URL → gửi link được, bấm Back vẫn giữ. */
+export function SearchFilters({
+  q,
+  onQueryChange,
+  filters,
+  update,
+  options,
+  canFilterNoImage,
+  loading,
+}: {
+  q: string;
+  onQueryChange: (q: string) => void;
+  filters: Filters;
+  update: (patch: Partial<Record<FilterKey, string | null>>) => void;
+  options: CatalogOptions | null;
+  canFilterNoImage: boolean;
+  loading: boolean;
+}) {
+  const activeCount = FILTER_KEYS.filter((k) => filters[k] && (k !== "chuaanh" || canFilterNoImage)).length;
   const [open, setOpen] = useState(activeCount > 0);
-  const first = useRef(true);
-
-  // Gõ tới đâu tìm tới đó (chờ 400ms sau khi ngừng gõ)
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const t = setTimeout(() => update({ q: q.trim() || null }), 400);
-    return () => clearTimeout(t);
-  }, [q, update]);
+  const flip = (k: FilterKey, value = "1") => update({ [k]: filters[k] === value ? null : value });
 
   const select = "h-12 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-base";
 
@@ -49,12 +50,12 @@ export function SearchFilters({ options }: { options: ProductFormOptions }) {
           <Input
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => onQueryChange(e.target.value)}
             placeholder="VD: van phi8, hat bap 316"
             aria-label="Tìm hàng"
             className="h-14 rounded-2xl bg-background pr-12 pl-13 text-lg shadow-sm"
           />
-          {pending && <Loader2 className="absolute top-1/2 right-4 size-5 -translate-y-1/2 animate-spin text-muted-foreground" />}
+          {loading && <Loader2 className="absolute top-1/2 right-4 size-5 -translate-y-1/2 animate-spin text-muted-foreground" />}
         </div>
         <Button
           type="button"
@@ -73,13 +74,16 @@ export function SearchFilters({ options }: { options: ProductFormOptions }) {
 
       {/* Lọc nhanh 1 chạm */}
       <div className={SCROLL_ROW}>
-        {options.warehouses.map((w) => (
-          <Toggle key={w.id} on={params.get("kho") === w.id} onClick={() => update({ kho: params.get("kho") === w.id ? null : w.id })}>
+        {options?.warehouses.map((w) => (
+          <Toggle key={w.id} on={filters.kho === w.id} onClick={() => flip("kho", w.id)}>
             {w.name}
           </Toggle>
         ))}
-        <Toggle on={params.get("conhang") === "1"} onClick={() => update({ conhang: params.get("conhang") ? null : "1" })}>Còn hàng</Toggle>
-        <Toggle on={params.get("saphet") === "1"} onClick={() => update({ saphet: params.get("saphet") ? null : "1" })}>Sắp hết</Toggle>
+        <Toggle on={filters.conhang === "1"} onClick={() => flip("conhang")}>Còn hàng</Toggle>
+        <Toggle on={filters.saphet === "1"} onClick={() => flip("saphet")}>Sắp hết</Toggle>
+        {canFilterNoImage && (
+          <Toggle on={filters.chuaanh === "1"} onClick={() => flip("chuaanh")}>Chưa có ảnh</Toggle>
+        )}
       </div>
 
       {open && (
@@ -88,9 +92,9 @@ export function SearchFilters({ options }: { options: ProductFormOptions }) {
             {SELECTS.map((s) => (
               <div key={s.key} className="space-y-1">
                 <Label htmlFor={`f-${s.key}`} className="text-sm">{s.label}</Label>
-                <select id={`f-${s.key}`} className={select} value={params.get(s.key) ?? ""} onChange={(e) => update({ [s.key]: e.target.value || null })}>
+                <select id={`f-${s.key}`} className={select} value={filters[s.key] ?? ""} onChange={(e) => update({ [s.key]: e.target.value || null })}>
                   <option value="">Tất cả</option>
-                  {(options[s.src] as { id: string; name: string; parentId?: string | null }[]).map((o) => (
+                  {((options?.[s.src] ?? []) as { id: string; name: string; parentId?: string | null }[]).map((o) => (
                     <option key={o.id} value={o.id}>{o.parentId ? `— ${o.name}` : o.name}</option>
                   ))}
                 </select>
@@ -100,20 +104,18 @@ export function SearchFilters({ options }: { options: ProductFormOptions }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="f-moichat" className="text-sm">Môi chất sử dụng</Label>
-              <select id="f-moichat" className={select} value={params.get("moichat") ?? ""} onChange={(e) => update({ moichat: e.target.value || null })}>
+              <select id="f-moichat" className={select} value={filters.moichat ?? ""} onChange={(e) => update({ moichat: e.target.value || null })}>
                 <option value="">Tất cả</option>
                 {MEDIA_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
             </div>
             <DebouncedInput id="f-nhietdo" label="Chịu được nhiệt độ (°C)" placeholder="VD: 250" inputMode="decimal"
-              value={params.get("nhietdo") ?? ""} onCommit={(x) => update({ nhietdo: x && Number.isFinite(Number(x)) ? x : null })} />
+              value={filters.nhietdo ?? ""} onCommit={(x) => update({ nhietdo: x.replace(",", ".") || null })} />
             <DebouncedInput id="f-daunoi" label="Cỡ đầu nối" placeholder='VD: Φ8, 1/4"' list="dl-daunoi"
-              value={params.get("daunoi") ?? ""} onCommit={(x) => update({ daunoi: x || null })} />
+              value={filters.daunoi ?? ""} onCommit={(x) => update({ daunoi: x || null })} />
             <datalist id="dl-daunoi">{CONNECTION_OPTIONS.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Toggle on={params.get("conhang") === "1"} onClick={() => update({ conhang: params.get("conhang") ? null : "1" })}>Chỉ hàng còn trong kho</Toggle>
-            <Toggle on={params.get("saphet") === "1"} onClick={() => update({ saphet: params.get("saphet") ? null : "1" })}>Sắp hết hàng</Toggle>
             {activeCount > 0 && (
               <Button type="button" variant="ghost" size="lg" className="ml-auto" onClick={() => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))}>
                 <X /> Bỏ hết bộ lọc

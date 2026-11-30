@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { PackagePlus, SearchX } from "lucide-react";
+import { PackagePlus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GridPattern } from "@/components/magic/grid-pattern";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ProductCard, SearchFilters } from "@/features/products";
-import { getProductFormOptions, searchProducts } from "@/features/products/queries";
-import { searchFiltersSchema } from "@/features/products/schemas";
+import { ResultsSkeleton } from "@/features/search/components/results-skeleton";
+import { SearchView } from "@/features/search/components/search-view";
 import { isManager, ROLE_LABEL } from "@/lib/roles";
 import { requireUser } from "@/server/auth/guard";
 
@@ -15,14 +14,8 @@ export const metadata: Metadata = { title: "Tìm hàng" };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
-  const raw = await searchParams;
-  const filters = searchFiltersSchema.parse(raw);
-  const [options, { hits, total, limit }] = await Promise.all([getProductFormOptions(), searchProducts(filters)]);
+  const { loi } = await searchParams;
   const canEdit = isManager(user.role);
-  const hasCondition = Object.entries(filters).some(([k, v]) => k !== "so" && v !== undefined);
-
-  const moreParams = new URLSearchParams(Object.entries(raw).filter(([, v]) => v) as [string, string][]);
-  moreParams.set("so", String(Math.min(limit + 30, 100)));
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -43,7 +36,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
       </section>
 
-      {raw.loi === "khong-co-quyen" && (
+      {loi === "khong-co-quyen" && (
         <Alert variant="destructive">
           <AlertDescription className="text-base">
             Tài khoản của bạn ({ROLE_LABEL[user.role]}) không có quyền vào trang vừa mở. Cần quyền khác thì liên hệ ông chủ.
@@ -51,45 +44,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </Alert>
       )}
 
-      <Suspense>
-        <SearchFilters options={options} />
+      <Suspense fallback={<ResultsSkeleton />}>
+        <SearchView canEdit={canEdit} />
       </Suspense>
-
-      <p className="text-base text-muted-foreground" aria-live="polite">
-        {total === 0
-          ? hasCondition
-            ? "Không tìm thấy mặt hàng phù hợp."
-            : "Chưa có mặt hàng nào."
-          : `Tìm thấy ${total} mặt hàng${total > hits.length ? `, đang hiện ${hits.length}` : ""}.`}
-      </p>
-
-      {hits.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border bg-background p-10 text-center">
-          <SearchX className="size-12 text-muted-foreground" />
-          <p className="text-lg">
-            {hasCondition ? "Thử gõ ít chữ hơn, gõ không dấu, hoặc bỏ bớt bộ lọc." : canEdit ? "Bấm \"Thêm mặt hàng\" để bắt đầu." : "Nhờ quản trị thêm mặt hàng vào hệ thống."}
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-          {hits.map((p) => (
-            <ProductCard key={p.id} p={p} />
-          ))}
-        </div>
-      )}
-
-      {total > hits.length && limit < 100 && (
-        <div className="flex justify-center">
-          <Button asChild variant="outline" size="xl">
-            <Link href={`/tim-hang?${moreParams.toString()}`} scroll={false}>
-              Xem thêm
-            </Link>
-          </Button>
-        </div>
-      )}
-      {total > hits.length && limit >= 100 && (
-        <p className="text-center text-muted-foreground">Có nhiều kết quả, hãy gõ cụ thể hơn hoặc dùng bộ lọc.</p>
-      )}
     </div>
   );
 }

@@ -31,7 +31,6 @@ Không ai tự thao tác lên chính mình qua các action này; không ai thao 
 | `createReceipt({ date?, supplierId?, referenceNo?, note?, lines[] })` | `fn_create_receipt` (1 giao dịch) | mọi role | ✅ |
 | `transferStock({ productId, fromLocationId, toLocationId, quantity, date?, note? })` | `fn_transfer` | mọi role | ✅ |
 | `adjustStock({ productId, locationId, counted, reason })` | `fn_adjust` | owner, admin | ✅ |
-| `quickSearchProducts(q)` → `QuickProduct[]` | `fn_search_products` | mọi role | ✅ |
 | `reverseMovement({ id, reason })` (`features/history/actions.ts`) | `fn_reverse_movement` | owner, admin | ✅ |
 
 ## locations (`src/features/locations/actions.ts`) — owner, admin
@@ -57,15 +56,20 @@ Không ai tự thao tác lên chính mình qua các action này; không ai thao 
 | Action | Quyền | Trạng thái |
 |---|---|---|
 | `saveProduct({ id?, sku, name, categoryId, unitId, …, specs, images[] })` → `{ id }` | owner, admin | ✅ |
+| `addProductImages({ productId, images[] })` → `{ images }` — chỉ thêm, tối đa 8 ảnh | mọi role | ✅ |
 | `setProductActive({ id, active })` — ngừng / kinh doanh lại | owner, admin | ✅ |
 | `discardUploadedImages(publicIds[])` — dọn ảnh tải lên rồi huỷ | owner, admin | ✅ |
 
-Đọc: `searchProducts(filters)`, `getProduct(id)`, `getProductFormOptions()` (`queries.ts`).
+`saveProduct` nhận thêm `openedImageIds[]` để không làm mất ảnh người khác vừa thêm.
+
+Đọc: `getProduct(id)`, `getProductFormOptions()` (`queries.ts`).
 
 ## Route Handlers (`src/app/**/route.ts`)
 | Route | Mô tả | Trạng thái |
 |---|---|---|
 | `GET /api/bao-cao/ton-kho` | Tải Excel tồn kho (owner, admin) | ✅ |
 | `GET /api/bao-cao/nhap-xuat?tu=&den=` | Tải Excel nhập / xuất theo ngày (owner, admin) | ✅ |
+| `GET /api/hang-hoa` (tuỳ chọn `?ids=a,b`, tối đa 100) | Danh sách gọn để tìm trên máy: `{ count, items, options }` (`fn_catalog`; trên 5.000 hàng thì `items = null`) | ✅ |
+| `GET /api/hang-hoa/tim?q=…` | Tìm trên máy chủ (dự phòng) | ✅ |
 | `GET /auth/callback?code&next` | Đổi code trong link email thành phiên đăng nhập | ✅ |
-| `POST /api/upload/signature` | Ký upload ảnh mặt hàng lên Cloudinary (owner/admin; chỉ thư mục `…/mat-hang`, định dạng jpg/png/webp) | ✅ |
+| `POST /api/upload/signature` | Ký upload ảnh mặt hàng lên Cloudinary (mọi tài khoản đang hoạt động; chỉ thư mục `…/mat-hang`, định dạng jpg/png/webp) | ✅ |

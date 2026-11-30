@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { SCROLL_ROW } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { MOVEMENT_TYPES, TYPE_LABEL } from "../schemas";
+import { MOVEMENT_TYPES, TYPE_LABEL } from "../constants";
 
 /** Lọc lịch sử: khoảng ngày, loại thao tác, mặt hàng, người làm (quản lý) — lưu trên URL */
 export function HistoryFilters({

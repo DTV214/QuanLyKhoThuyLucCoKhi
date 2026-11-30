@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import { Tags } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { WarehouseMap } from "@/features/locations";
+import { WarehouseMap } from "@/features/locations/components/warehouse-map";
 import { getWarehouseTree } from "@/features/locations/queries";
 import { isManager } from "@/lib/roles";
-import { requireUser } from "@/server/auth/guard";
+import { requireUser, withData } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Kho & Kệ" };
 
 export default async function WarehousePage() {
-  const user = await requireUser();
-  const tree = await getWarehouseTree();
+  const [user, tree] = await withData(requireUser(), getWarehouseTree());
   const canEdit = isManager(user.role);
 
   return (

@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { fail, fromZodError, mapDbError, ok, type ActionResult } from "@/lib/action-result";
 import { MANAGER_ROLES } from "@/lib/roles";
 import { authorizeAction } from "@/server/auth/guard";
-import { destroyImages, isOwnProductImage } from "@/server/cloudinary";
+import { isOwnProductImage } from "@/server/cloudinary";
 import { createServerSupabase } from "@/server/supabase/server";
-import type { SpecField } from "@/features/catalog";
-import { productSchema, setProductActiveSchema } from "./schemas";
+import type { SpecField } from "@/features/catalog/schemas";
+import { MAX_IMAGES } from "./constants";
+import { destroyUnusedImages, findUnusedImages } from "./image-usage";
+import { addImagesSchema, productSchema, setProductActiveSchema, type ProductImage } from "./schemas";
 
 const NO_PERMISSION = "Chỉ ông chủ hoặc quản trị được thêm / sửa mặt hàng";
 
@@ -88,14 +90,41 @@ export async function saveProduct(input: unknown): Promise<ActionResult<{ id: st
     note: v.note,
   };
 
-  let oldImages: { publicId: string }[] = [];
+  // Ảnh mới gắn vào mặt hàng này không được đang thuộc mặt hàng khác
+  // (nếu không, sau này xoá ở đây sẽ làm mất ảnh ở mặt hàng kia)
   let id = v.id;
+  let removed: string[] = [];
   if (id) {
-    const { data: old } = await supabase.from("products").select("images").eq("id", id).single();
-    oldImages = (old?.images ?? []) as { publicId: string }[];
-    const { error } = await supabase.from("products").update(row).eq("id", id);
+    const { data: old } = await supabase.from("products").select("images, updated_at").eq("id", id).maybeSingle();
+    if (!old) return fail("Mặt hàng không còn tồn tại");
+    const current = (old.images ?? []) as ProductImage[];
+    const submitted = new Set(v.images.map((i) => i.publicId));
+    const opened = new Set(v.openedImageIds);
+
+    const added = v.images.map((i) => i.publicId).filter((x) => !current.some((c) => c.publicId === x));
+    if ((await findUnusedImages(supabase, added)).length !== new Set(added).size) {
+      return fail("Có ảnh đã bị xoá hoặc đang dùng ở mặt hàng khác, vui lòng tải lại trang");
+    }
+    // Giữ ảnh người khác vừa thêm trong lúc form đang mở (form chưa từng thấy ảnh đó)
+    const addedByOthers = current.filter((c) => !submitted.has(c.publicId) && !opened.has(c.publicId));
+    const images = [...v.images, ...addedByOthers];
+    if (images.length > MAX_IMAGES) return fail(`Có người vừa thêm ảnh, tổng cộng vượt ${MAX_IMAGES} ảnh. Hãy tải lại trang rồi bỏ bớt.`);
+    removed = current.filter((c) => !images.some((i) => i.publicId === c.publicId)).map((c) => c.publicId);
+
+    // updated_at phải chưa đổi từ lúc đọc ở trên → không ghi đè thay đổi xảy ra đúng lúc này
+    const { data: saved, error } = await supabase
+      .from("products")
+      .update({ ...row, images })
+      .eq("id", id)
+      .eq("updated_at", old.updated_at)
+      .select("id");
     if (error) return productError(error);
+    if (!saved?.length) return fail("Mặt hàng vừa được người khác cập nhật. Hãy bấm Lưu lại lần nữa.");
   } else {
+    const added = v.images.map((i) => i.publicId);
+    if ((await findUnusedImages(supabase, added)).length !== new Set(added).size) {
+      return fail("Có ảnh không hợp lệ hoặc đang dùng ở mặt hàng khác, vui lòng tải lại ảnh");
+    }
     const { data, error } = await supabase
       .from("products")
       .insert({ ...row, created_by: actor.id })
@@ -105,11 +134,8 @@ export async function saveProduct(input: unknown): Promise<ActionResult<{ id: st
     id = data.id as string;
   }
 
-  // Xoá trên Cloudinary những ảnh đã bị bỏ khỏi mặt hàng
-  const kept = new Set(v.images.map((i) => i.publicId));
-  await destroyImages(oldImages.map((i) => i.publicId).filter((p) => !kept.has(p)));
+  await destroyUnusedImages(supabase, removed);
 
-  revalidatePath("/tim-hang");
   revalidatePath(`/mat-hang/${id}`);
   return ok({ id: id! }, v.id ? "Đã lưu mặt hàng" : `Đã thêm "${v.name}"`);
 }
@@ -133,7 +159,6 @@ export async function setProductActive(input: unknown): Promise<ActionResult> {
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("products").update({ is_active: parsed.data.active }).eq("id", parsed.data.id);
   if (error) return fail(mapDbError(error));
-  revalidatePath("/tim-hang");
   revalidatePath(`/mat-hang/${parsed.data.id}`);
   return ok(undefined, parsed.data.active ? "Đã kinh doanh lại mặt hàng" : "Đã ngừng kinh doanh mặt hàng");
 }
@@ -146,15 +171,24 @@ export async function discardUploadedImages(publicIds: unknown): Promise<ActionR
   }
   // Không xoá ảnh đang thuộc một mặt hàng đã lưu
   const supabase = await createServerSupabase();
-  const unused: string[] = [];
-  for (const publicId of publicIds as string[]) {
-    const { count, error } = await supabase
-      .from("products")
-      .select("id", { count: "exact", head: true })
-      .contains("images", JSON.stringify([{ publicId }]));
-    // Không chắc chắn (lỗi mạng…) thì GIỮ ảnh lại, thà thừa còn hơn xoá nhầm
-    if (!error && count === 0) unused.push(publicId);
-  }
-  await destroyImages(unused);
+  await destroyUnusedImages(supabase, publicIds as string[]);
   return ok(undefined);
+}
+
+/** THÊM ảnh cho mặt hàng (mọi tài khoản đang hoạt động). Xoá / đổi ảnh chính chỉ quản lý, trong form sửa. */
+export async function addProductImages(input: unknown): Promise<ActionResult<{ images: ProductImage[] }>> {
+  if (!(await authorizeAction())) return fail("Phiên đăng nhập đã hết, vui lòng đăng nhập lại");
+  const parsed = addImagesSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { productId, images } = parsed.data;
+  if (images.some((img) => !isOwnProductImage(img.publicId))) return fail("Ảnh không hợp lệ, vui lòng tải lại");
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("fn_add_product_images", { p_product_id: productId, p_images: images });
+  if (error) {
+    await destroyUnusedImages(supabase, images.map((i) => i.publicId)); // ảnh đã tải lên nhưng không gắn được
+    return fail(mapDbError(error));
+  }
+  revalidatePath(`/mat-hang/${productId}`);
+  return ok({ images: data as ProductImage[] }, images.length > 1 ? `Đã thêm ${images.length} ảnh` : "Đã thêm ảnh");
 }

@@ -37,7 +37,7 @@ async function loadManageableTarget(actor: CurrentUser, targetId: string) {
 // ---------------------------------------------------------------------------
 
 export async function createUser(input: unknown): Promise<ActionResult<TempCredential>> {
-  const actor = await authorizeAction(MANAGER_ROLES);
+  const actor = await authorizeAction(MANAGER_ROLES, { strict: true });
   if (!actor) return fail(NO_PERMISSION);
 
   const parsed = createUserSchema.safeParse(input);
@@ -48,18 +48,11 @@ export async function createUser(input: unknown): Promise<ActionResult<TempCrede
 
   const tempPassword = generateTempPassword();
   const admin = createAdminSupabase();
-  const { error } = await admin.auth.admin.createUser({
+  const { data: created, error } = await admin.auth.admin.createUser({
     email,
     password: tempPassword,
     email_confirm: true, // tài khoản do công ty cấp → coi như đã xác thực
-    // app_metadata chỉ server ghi được → trigger tg_handle_new_user đọc để tạo profiles
-    app_metadata: {
-      role,
-      full_name: fullName,
-      phone: phone ?? "",
-      must_change_password: true,
-      created_by: actor.id,
-    },
+    app_metadata: { role },
   });
 
   if (error) {
@@ -70,12 +63,26 @@ export async function createUser(input: unknown): Promise<ActionResult<TempCrede
     return fail("Không tạo được tài khoản, vui lòng thử lại");
   }
 
+  // Trigger trong database chỉ tạo hồ sơ "nhân viên + khoá" (Supabase ghi app_metadata SAU khi trigger chạy).
+  // Ở đây mới điền đúng quyền, họ tên và mở khoá.
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .update({ role, full_name: fullName, phone, status: "active", must_change_password: true, created_by: actor.id })
+    .eq("id", created.user.id)
+    .select("id")
+    .maybeSingle();
+  if (profileError || !profile) {
+    console.error("[users.createUser] profile", profileError?.message ?? "không có hồ sơ");
+    await admin.auth.admin.deleteUser(created.user.id); // không để lại tài khoản dở dang
+    return fail("Không tạo được tài khoản, vui lòng thử lại");
+  }
+
   revalidatePath(PATH);
   return ok({ email, fullName, tempPassword }, "Đã tạo tài khoản");
 }
 
 export async function updateUserInfo(input: unknown): Promise<ActionResult> {
-  const actor = await authorizeAction(MANAGER_ROLES);
+  const actor = await authorizeAction(MANAGER_ROLES, { strict: true });
   if (!actor) return fail(NO_PERMISSION);
   const parsed = updateUserInfoSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
@@ -94,7 +101,7 @@ export async function updateUserInfo(input: unknown): Promise<ActionResult> {
 }
 
 export async function setUserLocked(input: unknown): Promise<ActionResult> {
-  const actor = await authorizeAction(MANAGER_ROLES);
+  const actor = await authorizeAction(MANAGER_ROLES, { strict: true });
   if (!actor) return fail(NO_PERMISSION);
   const parsed = setLockedSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
@@ -122,7 +129,7 @@ export async function setUserLocked(input: unknown): Promise<ActionResult> {
 }
 
 export async function resetUserPassword(input: unknown): Promise<ActionResult<TempCredential>> {
-  const actor = await authorizeAction(MANAGER_ROLES);
+  const actor = await authorizeAction(MANAGER_ROLES, { strict: true });
   if (!actor) return fail(NO_PERMISSION);
   const parsed = userIdSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
@@ -143,7 +150,7 @@ export async function resetUserPassword(input: unknown): Promise<ActionResult<Te
 
 export async function changeUserRole(input: unknown): Promise<ActionResult> {
   // Chỉ ông chủ được nâng / hạ quyền Quản trị
-  const actor = await authorizeAction(["owner"]);
+  const actor = await authorizeAction(["owner"], { strict: true });
   if (!actor) return fail("Chỉ ông chủ mới được đổi quyền");
   const parsed = changeRoleSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);

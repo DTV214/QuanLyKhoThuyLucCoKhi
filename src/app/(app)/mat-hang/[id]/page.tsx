@@ -5,14 +5,18 @@ import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StockPanel } from "@/features/inventory";
+import { StockPanel } from "@/features/inventory/components/stock-panel";
 import { getLocationOptions } from "@/features/inventory/queries";
-import { connectionText, dimsText, ProductGallery, ProductStatusButton, tempText, weightText } from "@/features/products";
+import { AddPhotos } from "@/features/products/components/add-photos";
+import { ProductGallery } from "@/features/products/components/product-gallery";
+import { ProductStatusButton } from "@/features/products/components/product-status-button";
+import { MAX_IMAGES } from "@/features/products/constants";
+import { connectionText, dimsText, tempText, weightText } from "@/features/products/format";
 import { getProduct } from "@/features/products/queries";
 import { formatDateTime } from "@/lib/date";
 import { formatQty } from "@/lib/format";
 import { isManager } from "@/lib/roles";
-import { requireUser } from "@/server/auth/guard";
+import { requireUser, withData } from "@/server/auth/guard";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await getProduct((await params).id);
@@ -20,8 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const [p, locations] = await Promise.all([getProduct((await params).id), getLocationOptions()]);
+  const { id } = await params;
+  const [user, [p, locations]] = await withData(requireUser(), Promise.all([getProduct(id), getLocationOptions()]));
   if (!p) notFound();
   const canEdit = isManager(user.role);
   const unit = p.unitName.toLowerCase();
@@ -67,7 +71,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       </Button>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <ProductGallery images={p.images} name={p.name} />
+        <div className="min-w-0 space-y-3">
+          <ProductGallery images={p.images} name={p.name} />
+          {p.isActive && p.images.length < MAX_IMAGES && (
+            <div className="space-y-2">
+              {p.images.length === 0 && <p className="text-base">Chưa có ảnh. Chụp một tấm để mọi người dễ nhận ra:</p>}
+              <AddPhotos productId={p.id} remaining={MAX_IMAGES - p.images.length} />
+            </div>
+          )}
+        </div>
 
         <div className="min-w-0 space-y-5">
           <div className="space-y-2">
@@ -77,7 +89,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           </div>
 
           <StockPanel
-            product={{ id: p.id, name: p.name, sku: p.sku, unitName: p.unitName, allowDecimal: p.allowDecimal }}
+            product={{ id: p.id, name: p.name, sku: p.sku, unitName: p.unitName, allowDecimal: p.allowDecimal, imageUrl: p.images[0]?.url ?? null }}
             stock={p.stock}
             minStock={p.minStock}
             locations={locations}

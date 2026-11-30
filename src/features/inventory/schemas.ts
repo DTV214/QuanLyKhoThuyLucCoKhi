@@ -74,5 +74,3 @@ export const receiptSchema = z.object({
   note: optNote(500),
   lines: z.array(receiptLineSchema).min(1, "Phiếu phải có ít nhất 1 dòng hàng").max(100, "Tối đa 100 dòng"),
 });
-
-export const quickSearchSchema = z.string().trim().min(1).max(100);

@@ -1,8 +1,8 @@
 import { BottomNav, SideNav } from "@/components/layout/app-nav";
 import { Logo } from "@/components/layout/logo";
 import { UserMenu } from "@/components/layout/user-menu";
-import { QuickSearch } from "@/features/inventory";
-import { NotificationBell, RealtimeSync } from "@/features/notifications";
+import { LazyBell, LiveData } from "@/components/layout/live-parts";
+import { QuickSearch } from "@/features/search/components/quick-search";
 import { isManager } from "@/lib/roles";
 import type { CurrentUser } from "@/server/auth/guard";
 
@@ -25,9 +25,9 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           <Logo compact className="min-w-0 lg:hidden [&_svg]:size-9" />
           <div className="hidden lg:block" />
           {/* Chỉ 1 ô tìm nhanh (phím Ctrl+K gắn vào đây) */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <QuickSearch />
-            {isManager(user.role) && <NotificationBell userId={user.id} />}
+            {isManager(user.role) && <LazyBell userId={user.id} />}
             <UserMenu user={user} />
           </div>
         </header>
@@ -37,7 +37,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
       </div>
 
       <BottomNav role={user.role} fullName={user.fullName} />
-      <RealtimeSync />
+      <LiveData userId={user.id} />
     </div>
   );
 }

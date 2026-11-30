@@ -5,13 +5,11 @@ import { fail, fromZodError, mapDbError, ok, type ActionResult } from "@/lib/act
 import { MANAGER_ROLES } from "@/lib/roles";
 import { authorizeAction } from "@/server/auth/guard";
 import { createServerSupabase } from "@/server/supabase/server";
-import { adjustSchema, quickSearchSchema, receiptSchema, takeStockSchema, transferSchema } from "./schemas";
-import type { QuickProduct } from "./types";
+import { adjustSchema, receiptSchema, takeStockSchema, transferSchema } from "./schemas";
 
 const LOGIN_AGAIN = "Phiên đăng nhập đã hết, vui lòng đăng nhập lại";
 
 function refresh(productIds: string[]) {
-  revalidatePath("/tim-hang");
   revalidatePath("/kho");
   for (const id of new Set(productIds)) revalidatePath(`/mat-hang/${id}`);
 }
@@ -104,43 +102,4 @@ export async function createReceipt(input: unknown): Promise<ActionResult<{ docu
     { documentId: data.document_id as string, docNo: data.doc_no as string, lines: Number(data.lines) },
     `Đã nhập kho phiếu ${data.doc_no}`,
   );
-}
-
-/** Tìm nhanh mặt hàng (ô chọn hàng trong phiếu nhập, Ctrl+K) */
-export async function quickSearchProducts(q: unknown): Promise<QuickProduct[]> {
-  if (!(await authorizeAction())) return [];
-  const parsed = quickSearchSchema.safeParse(q);
-  if (!parsed.success) return [];
-
-  const supabase = await createServerSupabase();
-  const { data } = await supabase.rpc("fn_search_products", { p_query: parsed.data, p_limit: 8 });
-  const rows = (data ?? []) as {
-    id: string;
-    sku: string;
-    name: string;
-    image_url: string | null;
-    unit_name: string;
-    total_quantity: number;
-    locations: { location_id: string; code: string; quantity: number }[];
-  }[];
-  if (rows.length === 0) return [];
-
-  const { data: units } = await supabase
-    .from("products")
-    .select("id, units(allow_decimal)")
-    .in("id", rows.map((r) => r.id));
-  const decimal = new Map(
-    ((units ?? []) as unknown as { id: string; units: { allow_decimal: boolean } | null }[]).map((u) => [u.id, Boolean(u.units?.allow_decimal)]),
-  );
-
-  return rows.map((r) => ({
-    id: r.id,
-    sku: r.sku,
-    name: r.name,
-    imageUrl: r.image_url,
-    unitName: r.unit_name,
-    allowDecimal: decimal.get(r.id) ?? false,
-    totalQuantity: Number(r.total_quantity),
-    locations: (r.locations ?? []).map((l) => ({ id: l.location_id, code: l.code, quantity: Number(l.quantity) })),
-  }));
 }

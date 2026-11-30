@@ -32,11 +32,11 @@ Chạy lại bất cứ lúc nào có file migration mới (lệnh tự bỏ qua
 
 ### A3. Tắt đăng ký tự do (bắt buộc)
 Supabase → **Authentication → Sign In / Providers → Email** → tắt **"Allow new users to sign up"** → Save.
-Nếu không tắt, người ngoài có thể tự tạo tài khoản qua API (dù không vào được dữ liệu kho).
+Nếu không tắt, người ngoài có thể tự tạo tài khoản qua API (tài khoản đó bị khoá, không vào được dữ liệu kho).
 
 ### A4. Cấu hình link email
 Supabase → **Authentication → URL Configuration**:
-- **Site URL**: `http://localhost:3000` (khi đưa lên mạng thì đổi thành địa chỉ thật)
+- **Site URL**: `http://localhost:3000` (khi đưa lên mạng: xem `docs/08-DUA-LEN-VERCEL.md`)
 - **Redirect URLs**: thêm `http://localhost:3000/auth/callback`
 
 ### A5. Tạo tài khoản ông chủ
@@ -45,7 +45,7 @@ npm run seed:owner
 ```
 Xong thì **xoá dòng `OWNER_PASSWORD`** trong `.env.local`.
 
-**Đã lỡ tạo tài khoản thẳng trên trang Supabase?** Tài khoản đó mặc định là **Nhân viên** (không thấy menu Người dùng, Báo cáo). Nâng lên ông chủ bằng:
+**Chưa có ông chủ, hoặc tạo tài khoản thẳng trên trang Supabase?** Tài khoản tạo trên trang Supabase luôn **bị khoá** cho đến khi được mở. Đặt quyền và mở khoá bằng:
 ```powershell
 npm run set-role -- email-cua-ban@congty.vn owner "Họ và tên"
 ```
@@ -166,6 +166,8 @@ Menu **Tìm hàng**.
 
 > Có thể gửi đường link trang tìm kiếm cho đồng nghiệp — bộ lọc đi theo link.
 
+**Mẹo tìm:** gõ tới đâu ra tới đó, không cần dấu. `phi8`, `phi 8`, `Φ8` là như nhau. Web **không đoán số hoặc cỡ**: gõ `phi8` không ra `phi6`. Nếu thấy khung vàng "gần giống" nghĩa là không có kết quả đúng hẳn, hãy xem kỹ tên và mã.
+
 ## E2b. Tìm nhanh từ bất kỳ trang nào
 Bấm nút **🔍 Tìm nhanh** trên thanh đầu trang (máy tính: phím **Ctrl + K**). Gõ tên/mã → bấm vào mặt hàng để mở, hoặc **Xem tất cả kết quả**.
 
@@ -195,23 +197,32 @@ Menu **Nhập hàng** (hoặc trong trang mặt hàng bấm **Nhập thêm hàng
 
 > Nếu 1 dòng sai (vd nhập 1,5 cho hàng tính theo cái), **cả phiếu không được lưu** và hệ thống báo "Dòng N: …" để sửa — không bao giờ nhập dở dang.
 
+### Thêm ảnh khi nhập hàng (mọi người)
+- Chọn mặt hàng xong, bên dưới có nút **Chụp ảnh** (điện thoại, máy tính bảng) và **Chọn ảnh**. Tải xong là lưu luôn, không cần bấm thêm gì. Hàng chưa có ảnh thì khung này có màu vàng để nhắc.
+- Hàng **mới, chưa có trong danh sách**: ông chủ / quản trị bấm **Tạo mặt hàng**, chụp ảnh, điền tên, loại và đơn vị rồi bấm **Lưu và chọn mặt hàng này**. Phiếu đang làm vẫn giữ nguyên. Nhân viên thì nhờ quản trị tạo.
+- Hộp xác nhận có ảnh từng món, hãy nhìn ảnh và số lượng trước khi xác nhận.
+
+## E2d2. Thêm ảnh cho hàng đã có (mọi người)
+Mở mặt hàng → **Chụp ảnh** hoặc **Chọn ảnh** ngay dưới ảnh. Mỗi mặt hàng tối đa 8 ảnh. Xoá ảnh hoặc đổi ảnh chính: ông chủ / quản trị vào **Sửa mặt hàng**.
+Muốn biết hàng nào còn thiếu ảnh: ông chủ / quản trị vào Tìm hàng, bấm **Chưa có ảnh**.
+
 ## E2e. Chuyển vị trí & kiểm kê
 - **Chuyển** (mọi người): ở dòng vị trí → chọn vị trí đến (vd chuyển từ Kho 2 về Kho 1) → số lượng → **Xác nhận chuyển**.
 - **Kiểm kê** (ông chủ, quản trị): ở dòng vị trí → nhập **số đếm thực tế** → hệ thống báo thừa/thiếu → ghi **lý do** (bắt buộc) → **Lưu số kiểm kê**. Tìm thấy hàng ở chỗ chưa ghi: **Kiểm kê ở vị trí khác**.
 
 ## E3. Thêm / sửa mặt hàng (ông chủ, quản trị)
 
-**Tìm hàng → Thêm mặt hàng**, hoặc trong trang mặt hàng bấm **Sửa mặt hàng**. Form có 5 phần; **chỉ phần 1 là bắt buộc**:
+**Tìm hàng → Thêm mặt hàng**, hoặc trong trang mặt hàng bấm **Sửa mặt hàng**. Form có 5 phần; **chỉ phần 2 là bắt buộc**, nhưng nên có ảnh ở phần 1:
 
 | Phần | Nội dung | Ví dụ (van một chiều Φ8) |
 |---|---|---|
-| 1. Thông tin chính | Tên, loại hàng, đơn vị, mã nội bộ (bấm **Gợi ý mã tự động**), mã hãng, thương hiệu, xuất xứ, vật liệu, tiêu chuẩn | Van một chiều nối nhanh Φ8–Φ8 · Van · Cái · Nhựa PTFE · Tiêu chuẩn Đức |
-| 2. Thông số kỹ thuật | Đầu nối 1 & 2, áp suất tối đa, **nhiệt độ làm việc** (thấp nhất – cao nhất), **môi chất** (bấm chọn nhiều), thông số riêng theo loại hàng | Φ8 / Φ8 · -190 đến 280 °C · Axit, Kiềm, Hoá chất ăn mòn · Cỡ lục giác 19 |
-| 3. Kích thước & khối lượng | Dài × rộng × cao (mm), nặng (gam) của **1 đơn vị** | 78 × 24 mm |
-| 4. Hình ảnh | **Chọn ảnh từ máy** hoặc **Chụp ảnh** (điện thoại). Tối đa 8 ảnh, ảnh viền xanh là ảnh chính; **Đặt chính**, ← → để đổi thứ tự, 🗑 để bỏ | Ảnh sản phẩm, ảnh phiếu thông số |
+| 1. Hình ảnh | **Chọn ảnh** hoặc **Chụp ảnh** (điện thoại). Tối đa 8 ảnh, ảnh viền xanh là ảnh chính; **Đặt chính**, ← → để đổi thứ tự, 🗑 để bỏ | Ảnh sản phẩm, ảnh phiếu thông số |
+| 2. Thông tin chính | Tên, loại hàng, đơn vị, mã nội bộ (bấm **Gợi ý mã tự động**), mã hãng, thương hiệu, xuất xứ, vật liệu, tiêu chuẩn | Van một chiều nối nhanh Φ8–Φ8 · Van · Cái · Nhựa PTFE · Tiêu chuẩn Đức |
+| 3. Thông số kỹ thuật | Đầu nối 1 & 2, áp suất tối đa, **nhiệt độ làm việc** (thấp nhất – cao nhất), **môi chất** (bấm chọn nhiều), thông số riêng theo loại hàng | Φ8 / Φ8 · -190 đến 280 °C · Axit, Kiềm, Hoá chất ăn mòn · Cỡ lục giác 19 |
+| 4. Kích thước & khối lượng | Dài × rộng × cao (mm), nặng (gam) của **1 đơn vị** | 78 × 24 mm |
 | 5. Mô tả & quản lý | Mô tả chi tiết, **tồn tối thiểu** (để báo sắp hết), ghi chú nội bộ | Tồn tối thiểu 5 |
 
-> Hàng có **thông số lạ** không có ô sẵn (vd "Kích thước lục giác", "Số vòng ren")? Ở phần 2 bấm **Thêm thông số khác** → ghi Tên – Giá trị; hoặc ghi vào **Mô tả**. Cả hai đều tìm kiếm được.
+> Hàng có **thông số lạ** không có ô sẵn (vd "Kích thước lục giác", "Số vòng ren")? Ở phần 3 bấm **Thêm thông số khác** → ghi Tên – Giá trị; hoặc ghi vào **Mô tả**. Cả hai đều tìm kiếm được.
 
 Bấm **Lưu mặt hàng** (thanh dưới cùng). Bấm **Huỷ** sẽ bỏ cả ảnh vừa tải.
 

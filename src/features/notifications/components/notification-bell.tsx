@@ -1,14 +1,13 @@
 "use client";
 
 import type { RealtimePostgresInsertPayload } from "@supabase/supabase-js";
-import { formatDistanceToNow } from "date-fns";
-import { vi } from "date-fns/locale";
 import { AlertTriangle, Bell, CheckCheck, ClipboardCheck, PackageMinus, PackagePlus, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { timeAgo } from "@/lib/date";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { markNotificationsRead } from "../actions";
@@ -126,7 +125,7 @@ export function NotificationBell({ userId }: { userId: string }) {
                     <span className={cn("block text-base leading-snug", !n.read_at && "font-semibold")}>{n.title}</span>
                     {n.body && <span className="block text-sm text-muted-foreground">{n.body}</span>}
                     <span className="block text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: vi })}
+                      {timeAgo(n.created_at)}
                     </span>
                   </span>
                   {!n.read_at && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-primary" aria-label="chưa đọc" />}

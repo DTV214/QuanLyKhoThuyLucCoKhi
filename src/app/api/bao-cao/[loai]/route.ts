@@ -4,7 +4,11 @@ import { exportRangeSchema } from "@/features/reports/schemas";
 import { todayISO } from "@/lib/date";
 import { MANAGER_ROLES } from "@/lib/roles";
 import { authorizeAction } from "@/server/auth/guard";
+import { streamResponse } from "@/server/stream-response";
 import { TooManyRowsError } from "@/server/supabase/fetch-all";
+
+/** Tối đa 60 giây cho báo cáo lớn (Vercel) */
+export const maxDuration = 60;
 
 const text = (message: string, status: number) =>
   new Response(message, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -38,11 +42,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ loai
 }
 
 function file(data: ArrayBuffer | Uint8Array, name: string) {
-  return new Response(data as BodyInit, {
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${name}"`,
-      "Cache-Control": "no-store",
-    },
+  return streamResponse(new Uint8Array(data), {
+    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "Content-Disposition": `attachment; filename="${name}"`,
+    "Cache-Control": "no-store",
   });
 }

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { formatQty } from "@/lib/format";
 import { DIALOG_MOBILE_FULL, STICKY_ACTIONS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { refreshItems } from "@/lib/catalog/store";
 import { adjustStock } from "../actions";
 import type { LocationOption, ProductLite, StockRow } from "../types";
 import { LocationSelect } from "./location-select";
@@ -51,6 +52,7 @@ export function AdjustDialog({
     startTransition(async () => {
       const res = await adjustStock({ productId: product.id, locationId, counted, reason });
       if (!res.ok) return setError(res.error);
+      refreshItems([product.id]);
       toast.success(res.message ?? "Đã cập nhật");
       onOpenChange(false);
     });
@@ -83,6 +85,11 @@ export function AdjustDialog({
             <Label htmlFor="adj-count" className="text-base font-medium">Đếm thực tế được bao nhiêu?</Label>
             <Input id="adj-count" value={counted} onChange={(e) => setCounted(e.target.value.replace(/[^\d.,]/g, ""))}
               inputMode={product.allowDecimal ? "decimal" : "numeric"} className="h-14 rounded-xl text-center text-2xl font-bold" />
+            {counted !== "" && !valid && (
+              <p className="text-sm font-medium text-destructive">
+                {Number.isFinite(n) ? "Mặt hàng này chỉ đếm số nguyên" : "Số đếm chưa đúng, vd: 12"}
+              </p>
+            )}
             {valid && locationId && (
               <p className={cn("text-base font-semibold", diff === 0 ? "text-emerald-700" : diff > 0 ? "text-primary" : "text-destructive")}>
                 {diff === 0 ? "Khớp với hệ thống" : diff > 0 ? `Thừa ${formatQty(diff)} ${unit} so với hệ thống` : `Thiếu ${formatQty(-diff)} ${unit} so với hệ thống`}

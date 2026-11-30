@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, PackagePlus, Plus, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -14,16 +15,26 @@ import { formatDate, todayISO } from "@/lib/date";
 import { formatQty } from "@/lib/format";
 import { DIALOG_MOBILE_FULL, STICKY_ACTIONS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { AddPhotos } from "@/features/products/components/add-photos";
+import { ProductPicker } from "@/features/search/components/product-picker";
+import { ProductThumb } from "@/features/search/components/product-thumb";
+import { useCatalog, useCatalogItem } from "@/lib/catalog/hooks";
+import { refreshItems } from "@/lib/catalog/store";
+import type { SearchItem } from "@/lib/catalog/types";
 import { createReceipt } from "../actions";
-import type { LocationOption, QuickProduct } from "../types";
+import type { LocationOption } from "../types";
 import { LocationSelect } from "./location-select";
-import { ProductPicker } from "./product-picker";
 import { QuantityStepper } from "./quantity-stepper";
 
-type Line = { key: number; product: QuickProduct | null; locationId: string; qty: string; note: string };
+const QuickCreateDialog = dynamic(
+  () => import("@/features/products/components/quick-create-dialog").then((m) => m.QuickCreateDialog),
+  { ssr: false },
+);
+
+type Line = { key: number; product: SearchItem | null; locationId: string; qty: string; note: string };
 
 let seq = 0;
-const newLine = (product: QuickProduct | null = null): Line => ({
+const newLine = (product: SearchItem | null = null): Line => ({
   key: ++seq,
   product,
   // cất chung chỗ đang có nhiều hàng nhất cho dễ tìm
@@ -46,10 +57,13 @@ export function ReceiptForm({
   locations,
   suppliers,
   initialProduct,
+  canCreate,
 }: {
   locations: LocationOption[];
   suppliers: { id: string; name: string }[];
-  initialProduct: QuickProduct | null;
+  initialProduct: SearchItem | null;
+  /** ông chủ / quản trị được tạo mặt hàng mới ngay trong phiếu */
+  canCreate: boolean;
 }) {
   const [date, setDate] = useState(todayISO());
   const [supplierId, setSupplierId] = useState("");
@@ -60,6 +74,8 @@ export function ReceiptForm({
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ docNo: string; lines: Line[] } | null>(null);
+  const [creating, setCreating] = useState<{ key: number; name: string } | null>(null);
+  const { options } = useCatalog();
   const [pending, startTransition] = useTransition();
 
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -92,6 +108,7 @@ export function ReceiptForm({
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
+      refreshItems(lines.map((l) => l.product!.id));
       toast.success(res.message);
       setDone({ docNo: res.data.docNo, lines });
     });
@@ -196,7 +213,17 @@ export function ReceiptForm({
                   autoFocus={i > 0 && !l.product}
                   invalid={Boolean(problem && !l.product)}
                   onChange={(p) => update(l.key, { product: p, locationId: p?.locations[0]?.id ?? "" })}
+                  onCreate={canCreate && options ? (name) => setCreating({ key: l.key, name }) : undefined}
                 />
+                {l.product ? (
+                  <LinePhotos product={l.product} />
+                ) : canCreate ? (
+                  <Button type="button" variant="outline" size="lg" className="h-12 text-base" disabled={!options} onClick={() => setCreating({ key: l.key, name: "" })}>
+                    <Plus /> Hàng mới chưa có? Tạo mặt hàng
+                  </Button>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Hàng mới chưa có trong danh sách? Nhờ quản trị tạo mặt hàng trước.</p>
+                )}
               </div>
               {l.product && (
                 <div className="grid gap-5 md:grid-cols-2">
@@ -231,6 +258,18 @@ export function ReceiptForm({
         </Button>
       </div>
 
+      {creating && options && (
+        <QuickCreateDialog
+          initialName={creating.name}
+          options={options}
+          onClose={() => setCreating(null)}
+          onCreated={(product) => {
+            update(creating.key, { product, locationId: "" });
+            setCreating(null);
+          }}
+        />
+      )}
+
       <Dialog open={confirming} onOpenChange={(o) => !pending && setConfirming(o)}>
         <DialogContent className={cn("max-h-[92dvh] overflow-y-auto p-6 text-base sm:max-w-xl", DIALOG_MOBILE_FULL)}>
           <DialogHeader>
@@ -242,14 +281,16 @@ export function ReceiptForm({
             </DialogDescription>
           </DialogHeader>
           <ul className="space-y-2">
-            {lines.map((l) => (
-              <li key={l.key} className="flex items-center justify-between gap-3 rounded-xl border p-3">
-                <span className="min-w-0">
-                  <span className="line-clamp-2 font-medium">{l.product!.name}</span>
+            {/* Phần này chạy cả khi hộp thoại đang đóng → phải bỏ qua dòng chưa chọn mặt hàng */}
+            {lines.map((l) => l.product && (
+              <li key={l.key} className="flex items-center gap-3 rounded-xl border p-3">
+                <ConfirmThumb product={l.product} />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 font-medium">{l.product.name}</span>
                   <span className="font-mono text-base font-semibold text-primary">→ {codeOf(l.locationId)}</span>
                 </span>
                 <span className="shrink-0 text-xl font-bold">
-                  +{formatQty(Number(l.qty.replace(",", ".")))} <span className="text-base font-normal">{l.product!.unitName.toLowerCase()}</span>
+                  +{formatQty(Number(l.qty.replace(",", ".")))} <span className="text-base font-normal">{l.product.unitName.toLowerCase()}</span>
                 </span>
               </li>
             ))}
@@ -266,4 +307,19 @@ export function ReceiptForm({
       </Dialog>
     </div>
   );
+}
+
+/** Ảnh của mặt hàng trong dòng phiếu: chưa có ảnh thì mời chụp ngay */
+function LinePhotos({ product }: { product: SearchItem }) {
+  const image = (useCatalogItem(product.id) ?? product).imageUrl;
+  return (
+    <div className={cn("space-y-2 rounded-xl p-3", image ? "bg-muted/50" : "border border-amber-300 bg-amber-50 text-amber-950")}>
+      <p className="text-base">{image ? "Thêm ảnh khác nếu cần:" : "Mặt hàng này chưa có ảnh. Chụp một tấm để mọi người dễ nhận ra:"}</p>
+      <AddPhotos productId={product.id} />
+    </div>
+  );
+}
+
+function ConfirmThumb({ product }: { product: SearchItem }) {
+  return <ProductThumb url={(useCatalogItem(product.id) ?? product).imageUrl} className="size-16" />;
 }

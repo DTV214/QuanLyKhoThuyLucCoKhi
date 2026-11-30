@@ -26,19 +26,22 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Làm mới phiên đăng nhập (bắt buộc gọi getUser để xác thực token với Supabase)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Kiểm tra chữ ký phiên tại chỗ; phiên sắp hết hạn thì tự làm mới và ghi lại cookie
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
+
+  // API dùng fetch: trả 401 thay vì chuyển sang trang đăng nhập (HTML)
+  if (!user && pathname.startsWith("/api/hang-hoa")) {
+    return NextResponse.json({ error: "Hãy đăng nhập lại" }, { status: 401 });
+  }
 
   if (!user && !isPublic) {
     const url = new URL("/dang-nhap", request.url);
     if (pathname !== "/") url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  if (user && pathname === "/dang-nhap") {
-    return NextResponse.redirect(new URL("/tim-hang", request.url));
-  }
+  // KHÔNG chuyển /dang-nhap → /tim-hang ở đây: chữ ký phiên còn hạn không có nghĩa tài khoản còn hoạt động.
+  // Tài khoản vừa bị khoá sẽ bị chuyển qua lại mãi giữa 2 trang. Trang đăng nhập tự kiểm tra cả trạng thái.
   return response;
 }
 

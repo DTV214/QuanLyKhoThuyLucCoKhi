@@ -17,7 +17,7 @@ import { DIALOG_MOBILE_FULL, STICKY_ACTIONS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { reverseMovement } from "../actions";
 import type { MovementRow } from "../queries";
-import { TYPE_LABEL } from "../schemas";
+import { TYPE_LABEL } from "../constants";
 
 const TYPE_STYLE: Record<MovementRow["type"], string> = {
   IN: "border-emerald-300 bg-emerald-50 text-emerald-800",

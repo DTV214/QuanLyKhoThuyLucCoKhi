@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { CatalogView } from "@/features/catalog";
+import { CatalogView } from "@/features/catalog/components/catalog-view";
 import { getCatalog } from "@/features/catalog/queries";
-import { requireRole } from "@/server/auth/guard";
+import { requireRole, withData } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Danh mục hàng hoá" };
 
 export default async function CatalogPage() {
-  const user = await requireRole(["owner", "admin"]);
-  const catalog = await getCatalog();
+  const [user, catalog] = await withData(requireRole(["owner", "admin"]), getCatalog());
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">

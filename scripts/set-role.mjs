@@ -1,4 +1,4 @@
-// Đổi quyền / họ tên một tài khoản đã có (dùng khi tài khoản được tạo thẳng trên Supabase).
+// Đổi quyền / họ tên một tài khoản đã có và mở khoá tài khoản đó (vd đặt ông chủ đầu tiên).
 // Chạy:  npm run set-role -- <email> <owner|admin|staff> ["Họ và tên"]
 // Ví dụ: npm run set-role -- chu@thanhdanh.vn owner "Võ Minh Cương"
 import { createClient } from "@supabase/supabase-js";

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatQty } from "./format";
 
 /** Kết quả chuẩn của mọi Server Action — không throw lỗi ra client */
 export type ActionResult<T = undefined> =
@@ -27,7 +28,8 @@ export function mapDbError(error: DbError): string {
     case "P0001":
     case "P0002":
     case "22023":
-      return error.message ?? "Dữ liệu không hợp lệ";
+      // numeric(14,3) của Postgres ghi "5.000" → đọc nhầm thành năm nghìn. Đổi về kiểu Việt Nam: "5"
+      return error.message?.replace(/(?<![\d.])\d+\.\d{3}(?!\d|\.\d)/g, (n) => formatQty(n)) ?? "Dữ liệu không hợp lệ";
     case "42501":
       return error.message?.match(/[À-ỹ]/) ? error.message : "Bạn không có quyền thực hiện thao tác này";
     case "23505":

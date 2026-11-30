@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { signOut } from "@/features/auth";
+import { signOut } from "@/features/auth/actions";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { isNavActive, navFor } from "./nav-items";

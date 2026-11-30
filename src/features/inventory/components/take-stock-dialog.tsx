@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { formatDate, todayISO } from "@/lib/date";
 import { formatQty } from "@/lib/format";
 import { DIALOG_MOBILE_FULL, STICKY_ACTIONS } from "@/lib/ui-classes";
+import { ProductThumb } from "@/features/search/components/product-thumb";
 import { cn } from "@/lib/utils";
+import { refreshItems } from "@/lib/catalog/store";
 import { takeStock } from "../actions";
 import type { ProductLite, StockRow } from "../types";
 import { QuantityStepper } from "./quantity-stepper";
@@ -81,6 +83,7 @@ export function TakeStockDialog({
         setStep("nhap");
         return;
       }
+      refreshItems([product.id]);
       setResult(res.data);
       setStep("xong");
       toast.success(`Đã lấy ${formatQty(n)} ${unit} — ${product.name}`);
@@ -88,7 +91,10 @@ export function TakeStockDialog({
   }
 
   const where = (
-    <div className="rounded-xl border-2 border-primary/30 bg-accent/50 p-4">
+    <div className="flex flex-col gap-3 sm:flex-row">
+    {/* Ảnh to để chắc chắn lấy đúng món */}
+    <ProductThumb url={product.imageUrl} name={product.name} className="mx-auto size-32 rounded-xl sm:mx-0" />
+    <div className="min-w-0 flex-1 rounded-xl border-2 border-primary/30 bg-accent/50 p-4">
       <p className="flex items-center gap-2 font-mono text-2xl font-bold text-primary">
         <MapPin className="size-6" /> {location.code}
       </p>
@@ -96,6 +102,7 @@ export function TakeStockDialog({
         {location.warehouse} › {location.zone} › <b>Kệ {location.rack}</b>
         {location.rack_name ? <b> ({location.rack_name})</b> : null} › <b>Tầng {location.level}</b>
       </p>
+    </div>
     </div>
   );
 

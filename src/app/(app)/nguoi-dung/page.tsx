@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { CreateUserDialog, UsersView } from "@/features/users";
+import { CreateUserDialog } from "@/features/users/components/create-user-dialog";
+import { UsersView } from "@/features/users/components/users-view";
 import { listUsers } from "@/features/users/queries";
-import { requireRole } from "@/server/auth/guard";
+import { requireRole, withData } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Người dùng" };
 
 export default async function UsersPage() {
-  const actor = await requireRole(["owner", "admin"]);
-  const users = await listUsers();
+  const [actor, users] = await withData(requireRole(["owner", "admin"]), listUsers());
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">

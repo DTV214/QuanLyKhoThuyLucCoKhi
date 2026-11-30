@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import { ReportView } from "@/features/reports";
+import { ReportView } from "@/features/reports/components/report-view";
 import { getReport } from "@/features/reports/queries";
 import { reportFiltersSchema } from "@/features/reports/schemas";
 import { shiftDate, todayISO } from "@/lib/date";
-import { requireRole } from "@/server/auth/guard";
+import { requireRole, withData } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Báo cáo" };
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireRole(["owner", "admin"]);
   const { ngay: days } = reportFiltersSchema.parse(await searchParams);
   const today = todayISO();
   const from = shiftDate(today, -(days - 1)); // tính cả hôm nay
-  const report = await getReport(from, today);
+  const [, report] = await withData(requireRole(["owner", "admin"]), getReport(from, today));
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">

@@ -19,10 +19,22 @@ const { data, error } = await supabase.auth.admin.createUser({
   email,
   password,
   email_confirm: true,
-  app_metadata: { role: "owner", full_name: fullName, must_change_password: false },
+  app_metadata: { role: "owner" },
 });
 if (error) {
   console.error("Không tạo được:", error.message);
+  process.exit(1);
+}
+// Trigger chỉ tạo hồ sơ "nhân viên + khoá" → điền quyền ông chủ và mở khoá ở đây
+const { data: profile, error: profileError } = await supabase
+  .from("profiles")
+  .update({ role: "owner", full_name: fullName, status: "active", must_change_password: false })
+  .eq("id", data.user.id)
+  .select("id")
+  .maybeSingle();
+if (profileError || !profile) {
+  await supabase.auth.admin.deleteUser(data.user.id);
+  console.error("Không đặt được quyền ông chủ (có thể đã có ông chủ khác):", profileError?.message ?? "không có hồ sơ");
   process.exit(1);
 }
 console.log(`Đã tạo Ông chủ: ${data.user.email}. Hãy xoá OWNER_PASSWORD khỏi .env.local.`);

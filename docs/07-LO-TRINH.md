@@ -12,11 +12,37 @@
 | 4 | Tìm kiếm | Tìm không dấu + bộ lọc (GĐ 3), **tìm nhanh Ctrl+K** ở mọi trang, **nút lọc nhanh** (Kho 1/Kho 2, Còn hàng, Sắp hết) | ✅ |
 | 5 | Nhập / lấy / chuyển / kiểm kê | Lấy hàng 3 bước, phiếu nhập nhiều dòng (lỗi 1 dòng → huỷ cả phiếu), chuyển vị trí, kiểm kê (quản lý), chặn ngày tương lai. Thêm "Thông số khác" cho mặt hàng | ✅ |
 | 6 | Realtime & thông báo | Số tồn tự cập nhật khi người khác nhập/lấy (không cần tải lại), chuông thông báo cho ông chủ/quản trị (ai lấy/nhập, sắp hết, kiểm kê). Chọn vị trí 2 bước: kệ có tên gợi nhớ → tầng | ✅ |
-| 7 | Dashboard & báo cáo | Lịch sử nhập/xuất, huỷ thao tác sai (phiếu đảo), số liệu, biểu đồ, xuất Excel. Vá bảo mật database (migration 008) | ✅ code xong, chờ thử bằng tài khoản ông chủ |
-| **8** | **Trợ lý AI** | Hộp chat hỏi đáp (xem mục AI) | ⏳ sau khi GĐ 3–7 xong |
+| 7 | Dashboard & báo cáo | Lịch sử nhập/xuất, huỷ thao tác sai (phiếu đảo), số liệu, biểu đồ, xuất Excel. Vá bảo mật database (migration 008) | ✅ đã thử trên dữ liệu thật (chưa thử file Excel nhập/xuất) |
+| **7.5** | **Ảnh và tốc độ** | Mọi người thêm ảnh (trang mặt hàng, phiếu nhập); tạo hàng mới kèm ảnh ngay trong phiếu nhập; tìm ngay trên máy; khung chờ; trang nhẹ hơn; chặn tự đăng ký; chuẩn bị Vercel (migration 009) | ✅ xong, sẵn sàng dùng thử |
+| **8** | **Trợ lý AI** | Hộp chat hỏi đáp (xem mục AI) | ⏳ sau khi dùng thử bản 7.5 ổn định |
 | 9 | (Tuỳ chọn) QR | In nhãn QR cho kệ, quét để mở vị trí | ⏳ |
 
 Mỗi giai đoạn từ nay **phải đạt chuẩn responsive (mục R) trước khi coi là xong**.
+
+### Kết quả đo giai đoạn 7.5 (30/11/2026)
+Đo bằng bản production trên máy phát triển, đã đăng nhập, dữ liệu thật (Supabase Mumbai). Đo lại trên Vercel sau khi đưa lên.
+
+| Việc | Trước | Sau |
+|---|---|---|
+| Gõ tìm → ra kết quả (giữa, từ khoá giống nhau) | 1.633 ms | 15 ms (6–56 ms) |
+| Số lần gọi máy chủ khi gõ / lọc | 10 lần mỗi lượt tìm | 0 |
+| JavaScript phải tải để mở `/tim-hang` | khoảng 400 kB | 233 kB |
+| Tải dữ liệu `/tim-hang` (giữa) | 1.505 ms | 418 ms |
+| `/kho` | 1.023 ms | 562 ms |
+| `/nhap-hang` | 925 ms | 521 ms |
+| `/lich-su` | 1.751 ms | 630 ms |
+| `/bao-cao` | 1.060 ms | 618 ms |
+| `/nguoi-dung` | 915 ms | 336 ms |
+
+- Lần mở đầu tiên còn tải danh sách hàng: khoảng 0,5 giây (7,6 kB với 6 mặt hàng).
+- Cách đo tìm kiếm trước và sau không giống hệt nhau: lần sau theo dõi trực tiếp thay đổi trên trang, vì bộ hẹn giờ bị trình duyệt làm chậm khi trang ẩn. Vì vậy con số "trước" có thể cao hơn thực tế một chút.
+- Với 5.000 mặt hàng giả lập (đo riêng bộ tìm kiếm): chuẩn bị 71 ms, tìm chậm nhất 52 ms.
+
+### Lỗi tìm thấy khi thử trên dữ liệu thật (đã sửa)
+- **Mở Nhập hàng từ menu bị hỏng trang** (có từ giai đoạn 4–5).
+- Gõ "1,5" cho hàng tính theo cái bị hiểu thành "15".
+- Lưu form sửa hàng làm mất ảnh người khác vừa thêm.
+- Tài khoản mới tạo bị sai họ tên và quyền; thông báo lỗi hiện "0.000".
 
 ### Ghi chú để cải thiện sau
 - **Thông số mặt hàng**: không thêm cột riêng cho từng loại thông số lạ nữa — dùng mục **Thông số khác** (tên – giá trị) hoặc **Mô tả**; cả hai đều tìm kiếm được.

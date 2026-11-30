@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ProductForm } from "@/features/products";
+import { ProductForm } from "@/features/products/components/product-form";
 import { getProduct, getProductFormOptions } from "@/features/products/queries";
-import { requireRole } from "@/server/auth/guard";
+import { requireRole, withData } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Sửa mặt hàng" };
 
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole(["owner", "admin"]);
   const { id } = await params;
-  const [product, options] = await Promise.all([getProduct(id), getProductFormOptions()]);
+  const [, [product, options]] = await withData(
+    requireRole(["owner", "admin"]),
+    Promise.all([getProduct(id), getProductFormOptions()]),
+  );
   if (!product) notFound();
   return (
     <div className="mx-auto max-w-4xl space-y-5">

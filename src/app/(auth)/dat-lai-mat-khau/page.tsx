@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SetPasswordForm } from "@/features/auth";
+import { SetPasswordForm } from "@/features/auth/components/set-password-form";
 
 export const metadata: Metadata = { title: "Đặt lại mật khẩu" };
 

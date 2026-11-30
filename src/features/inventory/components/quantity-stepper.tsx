@@ -49,10 +49,8 @@ export function QuantityStepper({
           autoFocus={autoFocus}
           inputMode={allowDecimal ? "decimal" : "numeric"}
           aria-invalid={invalid}
-          onChange={(e) => {
-            const raw = e.target.value.replace(/[^\d.,]/g, "");
-            onChange(allowDecimal ? raw : raw.replace(/[.,]/g, ""));
-          }}
+          // KHÔNG tự xoá dấu phẩy: "1,5" sẽ thành "15" (gấp 10 lần). Giữ nguyên để form báo "chỉ nhập số nguyên".
+          onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))}
           onFocus={(e) => e.target.select()}
           className={cn("h-14 rounded-xl text-center text-2xl font-bold", unit && "pr-16")}
         />

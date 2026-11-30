@@ -20,9 +20,10 @@ const optId = z
 /** Ô số không bắt buộc: "" → null, "2,5" → 2.5 */
 const optNum = (opts: { min?: number; max?: number; positive?: boolean; label: string }) =>
   z
-    .union([z.number(), z.string(), z.null(), z.undefined()])
+    .union([z.number(), z.string(), z.null()])
+    .default(null) // Zod 4 báo lỗi nếu form không gửi ô này (form tạo nhanh) → coi như bỏ trống
     .transform((v, ctx) => {
-      if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return null;
+      if (v === null || (typeof v === "string" && v.trim() === "")) return null;
       const n = typeof v === "number" ? v : Number(v.replace(",", "."));
       if (!Number.isFinite(n)) {
         ctx.addIssue({ code: "custom", message: `${opts.label} phải là số` });
@@ -95,6 +96,8 @@ export const productSchema = z
       .transform((rows) => rows.filter((r) => r.label.trim() || r.value.trim()))
       .pipe(z.array(extraSpecSchema)),
     images: z.array(productImageSchema).max(MAX_IMAGES, `Tối đa ${MAX_IMAGES} ảnh`).default([]),
+    /** Các ảnh form đã thấy khi mở. Ảnh không có ở đây là do người khác vừa thêm → phải giữ lại */
+    openedImageIds: z.array(z.string().max(300)).max(50).default([]),
     description: optText(4000),
     note: optText(1000),
   })
@@ -106,21 +109,9 @@ export const productSchema = z
 export type ProductInput = z.input<typeof productSchema>;
 export type ProductValues = z.output<typeof productSchema>;
 
-export const setProductActiveSchema = z.object({ id: z.uuid(), active: z.boolean() });
-
-/** Bộ lọc trang Tìm hàng (đọc từ URL) */
-export const searchFiltersSchema = z.object({
-  q: z.string().trim().max(100).optional().catch(undefined),
-  kho: z.uuid().optional().catch(undefined),
-  loai: z.uuid().optional().catch(undefined),
-  hang: z.uuid().optional().catch(undefined),
-  vatlieu: z.uuid().optional().catch(undefined),
-  xuatxu: z.uuid().optional().catch(undefined),
-  moichat: z.string().trim().max(40).optional().catch(undefined),
-  nhietdo: z.coerce.number().min(-273).max(2000).optional().catch(undefined),
-  daunoi: z.string().trim().max(40).optional().catch(undefined),
-  conhang: z.enum(["1"]).optional().catch(undefined),
-  saphet: z.enum(["1"]).optional().catch(undefined),
-  so: z.coerce.number().int().min(30).max(100).optional().catch(undefined),
+export const addImagesSchema = z.object({
+  productId: z.uuid(),
+  images: z.array(productImageSchema).min(1).max(MAX_IMAGES),
 });
-export type SearchFilters = z.infer<typeof searchFiltersSchema>;
+
+export const setProductActiveSchema = z.object({ id: z.uuid(), active: z.boolean() });

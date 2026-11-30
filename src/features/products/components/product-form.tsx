@@ -13,10 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { refreshItems } from "@/lib/catalog/store";
 import { discardUploadedImages, saveProduct } from "../actions";
 import { CONNECTION_OPTIONS, MEDIA_OPTIONS, STANDARD_OPTIONS } from "../constants";
 import type { ProductDetail, ProductFormOptions } from "../queries";
 import type { ProductImage } from "../schemas";
+import { codePart } from "../sku";
 import { ImageUploader } from "./image-uploader";
 
 type State = {
@@ -83,24 +85,15 @@ function initialState(p: ProductDetail | null, options: ProductFormOptions): Sta
   };
 }
 
-/** "Φ8" → "PHI8", "Inox 316L" → "INOX316L" */
-const codePart = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .replace(/[ΦφØø⌀]/g, "PHI")
-    .replace(/"/g, "IN")
-    .toUpperCase()
-    .replace(/[^A-Z0-9./]+/g, "")
-    .slice(0, 12);
-
 export function ProductForm({ product, options }: { product: ProductDetail | null; options: ProductFormOptions }) {
   const router = useRouter();
   const [v, setV] = useState<State>(() => initialState(product, options));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [newUploads, setNewUploads] = useState<string[]>([]);
+  // Ảnh form đã thấy lúc mở (không đổi khi trang tự làm mới) → máy chủ biết ảnh nào do người khác vừa thêm
+  const [openedImageIds] = useState(() => (product?.images ?? []).map((i) => i.publicId));
+  const [uploading, setUploading] = useState(false);
   const [customMedia, setCustomMedia] = useState("");
   const [pending, startTransition] = useTransition();
   const set = <K extends keyof State>(k: K, val: State[K]) => setV((p) => ({ ...p, [k]: val }));
@@ -128,9 +121,7 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
   }
 
   function cancel() {
-    const initialIds = new Set((product?.images ?? []).map((i) => i.publicId));
-    const orphan = newUploads.filter((id) => !initialIds.has(id));
-    if (orphan.length) void discardUploadedImages(orphan);
+    if (newUploads.length) void discardUploadedImages(newUploads).catch(() => {});
     router.back();
   }
 
@@ -142,6 +133,7 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
       const res = await saveProduct({
         ...v,
         id: product?.id,
+        openedImageIds,
         // Chỉ gửi thông số của loại hàng đang chọn
         specs: Object.fromEntries((category?.specSchema ?? []).map((f) => [f.key, v.specs[f.key] ?? ""])),
       });
@@ -151,6 +143,10 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
+      // Ảnh tải lên rồi lại bỏ trước khi lưu → dọn khỏi Cloudinary
+      const unused = newUploads.filter((id) => !v.images.some((i) => i.publicId === id));
+      if (unused.length) void discardUploadedImages(unused).catch(() => {});
+      refreshItems([res.data.id]);
       toast.success(res.message);
       router.push(`/mat-hang/${res.data.id}`);
       router.refresh();
@@ -165,9 +161,15 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
         </Alert>
       )}
 
-      {/* 1. Thông tin chính */}
-      <Section title="1. Thông tin chính" description="Tên, mã, loại hàng — bắt buộc phải có">
-        <FormField label="Tên hàng" value={v.name} onChange={(e) => set("name", e.target.value)} error={errors.name} placeholder="VD: Van một chiều nối nhanh Φ8–Φ8" autoFocus={!product} />
+      {/* 1. Ảnh */}
+      <Section title="1. Hình ảnh" description="Chụp hoặc chọn ảnh để mọi người nhận ra mặt hàng: ảnh sản phẩm, nhãn mác, phiếu thông số…">
+        <ImageUploader value={v.images} onChange={(imgs) => set("images", imgs)} onUploaded={(id) => setNewUploads((p) => [...p, id])} onBusyChange={setUploading} />
+        {errors.images && <p className="text-sm font-medium text-destructive">{errors.images}</p>}
+      </Section>
+
+      {/* 2. Thông tin chính */}
+      <Section title="2. Thông tin chính" description="Tên, mã, loại hàng — bắt buộc phải có">
+        <FormField label="Tên hàng" value={v.name} onChange={(e) => set("name", e.target.value)} error={errors.name} placeholder="VD: Van một chiều nối nhanh Φ8–Φ8" />
         <Grid>
           <SelectField label="Loại hàng" required value={v.categoryId} onChange={(x) => set("categoryId", x)} error={errors.categoryId}
             options={options.categories.map((c) => ({ value: c.id, label: c.parentId ? `— ${c.name}` : c.name }))} />
@@ -193,8 +195,8 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
         <FormField label="Tên gốc / tên tiếng Anh (không bắt buộc)" value={v.originalName} onChange={(e) => set("originalName", e.target.value)} placeholder="VD: Check valve push-in 8mm" />
       </Section>
 
-      {/* 2. Thông số kỹ thuật */}
-      <Section title="2. Thông số kỹ thuật" description="Bỏ trống ô nào không biết. Dùng cho bộ lọc tìm hàng.">
+      {/* 3. Thông số kỹ thuật */}
+      <Section title="3. Thông số kỹ thuật" description="Bỏ trống ô nào không biết. Dùng cho bộ lọc tìm hàng.">
         <Grid>
           <DatalistField label="Đầu nối 1" value={v.connectionA} onChange={(x) => set("connectionA", x)} list={CONNECTION_OPTIONS} placeholder='VD: Φ8 hoặc 1/4" NPT' error={errors.connectionA} />
           <DatalistField label="Đầu nối 2" value={v.connectionB} onChange={(x) => set("connectionB", x)} list={CONNECTION_OPTIONS} placeholder="Bỏ trống nếu chỉ có 1 đầu" hint="Khác đầu 1 nếu là hàng nối giảm" />
@@ -280,20 +282,14 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
         </div>
       </Section>
 
-      {/* 3. Kích thước */}
-      <Section title="3. Kích thước & khối lượng (1 đơn vị)" description="Giúp cảnh báo khi hàng quá dài / quá nặng so với tầng kệ.">
+      {/* 4. Kích thước */}
+      <Section title="4. Kích thước & khối lượng (1 đơn vị)" description="Giúp cảnh báo khi hàng quá dài / quá nặng so với tầng kệ.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <FormField label="Dài (mm)" inputMode="decimal" value={v.lengthMm} onChange={(e) => set("lengthMm", e.target.value)} error={errors.lengthMm} placeholder="78" />
           <FormField label="Rộng (mm)" inputMode="decimal" value={v.widthMm} onChange={(e) => set("widthMm", e.target.value)} error={errors.widthMm} placeholder="24" />
           <FormField label="Cao (mm)" inputMode="decimal" value={v.heightMm} onChange={(e) => set("heightMm", e.target.value)} error={errors.heightMm} />
           <FormField label="Nặng (gam)" inputMode="decimal" value={v.weightG} onChange={(e) => set("weightG", e.target.value)} error={errors.weightG} />
         </div>
-      </Section>
-
-      {/* 4. Ảnh */}
-      <Section title="4. Hình ảnh" description="Ảnh sản phẩm, ảnh nhãn mác, ảnh phiếu thông số…">
-        <ImageUploader value={v.images} onChange={(imgs) => set("images", imgs)} onUploaded={(id) => setNewUploads((p) => [...p, id])} />
-        {errors.images && <p className="text-sm font-medium text-destructive">{errors.images}</p>}
       </Section>
 
       {/* 5. Mô tả */}
@@ -311,11 +307,11 @@ export function ProductForm({ product, options }: { product: ProductDetail | nul
       </Section>
 
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0">
-        <Button type="button" variant="outline" size="xl" onClick={cancel} disabled={pending}>
+        <Button type="button" variant="outline" size="xl" onClick={cancel} disabled={pending || uploading}>
           <X /> Huỷ
         </Button>
-        <Button type="submit" size="xl" className="flex-1 sm:flex-none" disabled={pending}>
-          <Save /> {pending ? "Đang lưu…" : product ? "Lưu thay đổi" : "Lưu mặt hàng"}
+        <Button type="submit" size="xl" className="flex-1 sm:flex-none" disabled={pending || uploading}>
+          <Save /> {uploading ? "Đang tải ảnh…" : pending ? "Đang lưu…" : product ? "Lưu thay đổi" : "Lưu mặt hàng"}
         </Button>
         {product && (
           <Link href={`/mat-hang/${product.id}`} className="hidden self-center text-muted-foreground underline sm:block">

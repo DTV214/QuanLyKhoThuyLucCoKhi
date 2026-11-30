@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { signOut } from "@/features/auth";
+import { signOut } from "@/features/auth/actions";
 import { ROLE_LABEL } from "@/lib/roles";
 import type { CurrentUser } from "@/server/auth/guard";
 

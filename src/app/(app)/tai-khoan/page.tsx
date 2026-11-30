@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChangePasswordForm, ProfileForm } from "@/features/auth";
+import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
+import { ProfileForm } from "@/features/auth/components/profile-form";
 import { ROLE_LABEL } from "@/lib/roles";
 import { requireUser } from "@/server/auth/guard";
 import { createServerSupabase } from "@/server/supabase/server";

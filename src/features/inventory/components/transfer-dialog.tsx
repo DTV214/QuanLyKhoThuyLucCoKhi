@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { formatQty } from "@/lib/format";
 import { DIALOG_MOBILE_FULL, STICKY_ACTIONS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { refreshItems } from "@/lib/catalog/store";
 import { transferStock } from "../actions";
 import type { LocationOption, ProductLite, StockRow } from "../types";
 import { LocationSelect } from "./location-select";
@@ -57,6 +58,7 @@ export function TransferDialog({
     startTransition(async () => {
       const res = await transferStock({ productId: product.id, fromLocationId: from.location_id, toLocationId: to, quantity: qty, note });
       if (!res.ok) return setError(res.error);
+      refreshItems([product.id]);
       toast.success(`Đã chuyển ${formatQty(n)} ${unit} từ ${from.code} sang ${toCode}`);
       onOpenChange(false);
     });

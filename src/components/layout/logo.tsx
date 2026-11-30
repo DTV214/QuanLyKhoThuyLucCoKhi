@@ -22,11 +22,11 @@ export function Logo({ className, inverted = false, compact = false }: { classNa
   return (
     <div className={cn("flex items-center", compact ? "gap-2" : "gap-3", className)}>
       <LogoMark />
-      <div className="leading-tight">
+      <div className="min-w-0 leading-tight">
         <div className={cn("text-xs font-medium uppercase tracking-wider", compact && "max-sm:sr-only", inverted ? "text-white/70" : "text-muted-foreground")}>
           Kho Công ty
         </div>
-        <div className={cn("text-lg font-bold", compact && "whitespace-nowrap max-sm:text-sm", inverted ? "text-white" : "text-primary")}>Thành Danh VMC</div>
+        <div className={cn("text-lg font-bold", compact && "truncate max-sm:text-sm", inverted ? "text-white" : "text-primary")}>Thành Danh VMC</div>
       </div>
     </div>
   );

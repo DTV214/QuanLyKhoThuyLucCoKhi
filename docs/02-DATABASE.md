@@ -74,6 +74,12 @@ Mã lỗi: `42501` không có quyền · `P0001` không đủ hàng · `P0002` k
 - `fn_check_number`: chặn `NaN`, vô cực, quá 3 số lẻ, số lẻ của hàng đếm theo cái (cả khi kiểm kê). Thêm ràng buộc chặn `NaN` ở `inventory`, `stock_movements`.
 - Không tự tắt được `must_change_password`. Không tạo thẳng `stock_documents`. Dòng hàng chỉ gắn vào phiếu của chính mình. Thông báo chỉ sửa được cột `read_at`.
 
+## Ảnh, danh sách tìm nhanh, chặn tự đăng ký (migration 009)
+- `tg_handle_new_user`: hồ sơ mới luôn là **nhân viên + khoá**. Máy chủ (`createUser`, `seed:owner`, `set-role`) mới điền quyền và mở khoá.
+- `fn_add_product_images(product, images)` — mọi role; chỉ thêm, khoá dòng, kiểm tra ảnh thuộc Cloudinary / thư mục `mat-hang`, không trùng mặt hàng khác, tối đa 8 ảnh.
+- `fn_catalog(ids?)` — mọi role (RLS áp dụng); trả 1 giá trị jsonb nên không bị giới hạn 1.000 dòng.
+- Thêm `products` và các bảng danh mục vào `supabase_realtime`.
+
 ## RLS tóm tắt
 - Danh mục + mặt hàng + tồn kho: ai đang `active` đều **xem**; chỉ owner/admin **thêm/sửa**; chỉ owner **xoá**.
 - `inventory`, `stock_movements`, `audit_logs`: client **không có quyền ghi** (đã `revoke`).

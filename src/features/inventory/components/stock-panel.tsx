@@ -1,16 +1,22 @@
 "use client";
 
 import { ArrowRightLeft, ClipboardCheck, History, MapPin, PackageMinus, PackagePlus } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LocationOption, ProductLite, StockRow } from "../types";
-import { AdjustDialog } from "./adjust-dialog";
-import { TakeStockDialog } from "./take-stock-dialog";
-import { TransferDialog } from "./transfer-dialog";
+
+// Hộp thoại chỉ tải khi cần; trang mở nhanh hơn. Vừa hiện trang xong là tải sẵn (xem useEffect bên dưới).
+const loadTake = () => import("./take-stock-dialog").then((m) => m.TakeStockDialog);
+const loadTransfer = () => import("./transfer-dialog").then((m) => m.TransferDialog);
+const loadAdjust = () => import("./adjust-dialog").then((m) => m.AdjustDialog);
+const TakeStockDialog = dynamic(loadTake, { ssr: false });
+const TransferDialog = dynamic(loadTransfer, { ssr: false });
+const AdjustDialog = dynamic(loadAdjust, { ssr: false });
 
 type Op = { kind: "take" | "transfer"; row: StockRow } | { kind: "adjust"; row: StockRow | null } | null;
 
@@ -36,6 +42,15 @@ export function StockPanel({
   const unit = product.unitName.toLowerCase();
   const low = minStock > 0 && total <= minStock;
   const close = () => setOp(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void loadTake().catch(() => {});
+      void loadTransfer().catch(() => {});
+      if (canAdjust) void loadAdjust().catch(() => {});
+    }, 800);
+    return () => clearTimeout(t);
+  }, [canAdjust]);
 
   return (
     <Card className={cn(low && "border-amber-300")}>

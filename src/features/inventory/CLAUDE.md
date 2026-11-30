@@ -1,11 +1,11 @@
 # features/inventory
 
-Nghiệp vụ kho: **lấy hàng, nhập hàng, chuyển vị trí, kiểm kê** + tìm nhanh (Ctrl+K).
+Nghiệp vụ kho: **lấy hàng, nhập hàng, chuyển vị trí, kiểm kê**.
 
 ## Nơi dùng
 - Trang mặt hàng `/mat-hang/[id]` → `StockPanel`: mỗi vị trí có nút **Lấy hàng** (mọi người), **Chuyển** (mọi người), **Kiểm kê** (owner/admin); nút **Nhập thêm hàng này** → `/nhap-hang?sp=<id>`.
 - `/nhap-hang` → `ReceiptForm`: phiếu nhiều dòng (mặt hàng – vị trí cất – số lượng), ngày mặc định hôm nay.
-- Thanh đầu trang → `QuickSearch` (nút + phím Ctrl/⌘ K). Chỉ gắn **1 lần** trong `AppShell` (2 bản sẽ mở 2 hộp).
+- Dòng phiếu nhập có `AddPhotos` (thêm ảnh) và `QuickCreateDialog` (quản lý tạo hàng mới, không mất phiếu). Hộp thoại lấy hàng và xác nhận nhập đều hiện ảnh. Ba hộp thoại kho tải sau bằng `next/dynamic`.
 
 ## Quy tắc
 - Mọi thay đổi số lượng gọi RPC: `fn_stock_out`, `fn_stock_in` (qua `fn_create_receipt`), `fn_transfer`, `fn_adjust`. Không update `inventory` trực tiếp.

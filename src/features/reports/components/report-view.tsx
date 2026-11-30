@@ -8,7 +8,7 @@ import { formatQty } from "@/lib/format";
 import { SCROLL_ROW } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { DailyRow, LowStockRow, Summary, TopOutRow } from "../queries";
-import { RANGES } from "../schemas";
+import { RANGES } from "../constants";
 import { ActivityChart } from "./activity-chart";
 
 type Props = {

@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { MANAGER_ROLES } from "@/lib/roles";
 import { authorizeAction } from "@/server/auth/guard";
 import { signProductUpload } from "@/server/cloudinary";
 
-// POST /api/upload/signature → chữ ký upload ảnh mặt hàng (chỉ ông chủ / quản trị)
+// POST /api/upload/signature → chữ ký upload ảnh mặt hàng (mọi tài khoản đang hoạt động; gắn ảnh vào mặt hàng vẫn kiểm tra quyền riêng)
 export async function POST() {
-  const user = await authorizeAction(MANAGER_ROLES);
-  if (!user) return NextResponse.json({ error: "Bạn không có quyền tải ảnh" }, { status: 403 });
+  const user = await authorizeAction();
+  if (!user) return NextResponse.json({ error: "Hãy đăng nhập lại để tải ảnh" }, { status: 403 });
   try {
     return NextResponse.json(signProductUpload(), { headers: { "Cache-Control": "no-store" } });
   } catch (e) {

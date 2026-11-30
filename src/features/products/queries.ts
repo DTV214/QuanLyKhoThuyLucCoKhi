@@ -1,8 +1,9 @@
 import "server-only";
 
-import type { SpecField } from "@/features/catalog";
+import { cache } from "react";
+import type { SpecField } from "@/features/catalog/schemas";
 import { createServerSupabase } from "@/server/supabase/server";
-import type { ExtraSpec, ProductImage, SearchFilters } from "./schemas";
+import type { ExtraSpec, ProductImage } from "./schemas";
 
 export type Option = { id: string; name: string; code?: string };
 export type CategoryOption = Option & { code: string; parentId: string | null; specSchema: SpecField[] };
@@ -60,62 +61,6 @@ export type StockLocation = {
   quantity: number;
 };
 
-export type ProductHit = {
-  id: string;
-  sku: string;
-  part_number: string | null;
-  name: string;
-  image_url: string | null;
-  category_name: string;
-  brand_name: string | null;
-  material_name: string | null;
-  country_name: string | null;
-  unit_name: string;
-  quality_standard: string | null;
-  temp_min: number | null;
-  temp_max: number | null;
-  pressure_max: number | null;
-  media: string[];
-  connection_a: string | null;
-  connection_b: string | null;
-  min_stock: number;
-  total_quantity: number;
-  locations: StockLocation[];
-  total_count: number;
-};
-
-export async function searchProducts(f: SearchFilters): Promise<{ hits: ProductHit[]; total: number; limit: number }> {
-  const limit = f.so ?? 30;
-  const supabase = await createServerSupabase();
-  const { data, error } = await supabase.rpc("fn_search_products", {
-    p_query: f.q ?? null,
-    p_warehouse_id: f.kho ?? null,
-    p_category_id: f.loai ?? null,
-    p_brand_id: f.hang ?? null,
-    p_material_id: f.vatlieu ?? null,
-    p_low_stock: f.saphet === "1",
-    p_limit: limit,
-    p_offset: 0,
-    p_country_id: f.xuatxu ?? null,
-    p_media: f.moichat ?? null,
-    p_temperature: f.nhietdo ?? null,
-    p_connection: f.daunoi ?? null,
-    p_in_stock: f.conhang === "1",
-  });
-  if (error) throw new Error(`Không tìm được: ${error.message}`);
-  const hits = ((data ?? []) as ProductHit[]).map((h) => ({
-    ...h,
-    total_quantity: Number(h.total_quantity),
-    min_stock: Number(h.min_stock),
-    total_count: Number(h.total_count),
-    temp_min: h.temp_min === null ? null : Number(h.temp_min),
-    temp_max: h.temp_max === null ? null : Number(h.temp_max),
-    pressure_max: h.pressure_max === null ? null : Number(h.pressure_max),
-    locations: (h.locations ?? []).map((l) => ({ ...l, quantity: Number(l.quantity) })),
-  }));
-  return { hits, total: hits[0]?.total_count ?? 0, limit };
-}
-
 export type ProductDetail = {
   id: string;
   sku: string;
@@ -160,24 +105,28 @@ export type ProductDetail = {
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
-export async function getProduct(id: string): Promise<ProductDetail | null> {
+/** cache: tiêu đề trang và nội dung trang cùng cần, chỉ đọc database 1 lần */
+export const getProduct = cache(async (id: string): Promise<ProductDetail | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createServerSupabase();
-  const { data: p } = await supabase
+  const [{ data: p, error }, { data: inv, error: invError }] = await Promise.all([
+    supabase
     .from("products")
     .select(
       `*, categories(name, spec_schema), brands(name), countries(name), materials(name), units(name, allow_decimal)`,
     )
     .eq("id", id)
-    .maybeSingle();
-  if (!p) return null;
-
-  const { data: inv } = await supabase
+    .maybeSingle(),
+    supabase
     .from("inventory")
     .select("quantity, locations(id, code, level, bin, racks(code, name, zones(name, warehouses(code, name))))")
     .eq("product_id", id)
     .gt("quantity", 0)
-    .order("quantity", { ascending: false });
+    .order("quantity", { ascending: false }),
+  ]);
+  // Lỗi mạng thì báo lỗi, không được hiện nhầm là "không có hàng"
+  if (error || invError) throw new Error(`Không tải được mặt hàng: ${(error ?? invError)!.message}`);
+  if (!p) return null;
 
   type InvRow = {
     quantity: number;
@@ -243,4 +192,4 @@ export async function getProduct(id: string): Promise<ProductDetail | null> {
     stock,
     totalQuantity: stock.reduce((a, s) => a + s.quantity, 0),
   };
-}
+});

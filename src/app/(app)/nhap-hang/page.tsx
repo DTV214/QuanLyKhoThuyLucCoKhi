@@ -1,27 +1,42 @@
 import type { Metadata } from "next";
-import { ReceiptForm } from "@/features/inventory";
-import { quickSearchProducts } from "@/features/inventory/actions";
+import { ReceiptForm } from "@/features/inventory/components/receipt-form";
 import { getLocationOptions, getSuppliers } from "@/features/inventory/queries";
 import { getProduct } from "@/features/products/queries";
-import { requireUser } from "@/server/auth/guard";
+import type { SearchItem } from "@/lib/catalog/types";
+import { isManager } from "@/lib/roles";
+import { requireUser, withData } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Nhập hàng" };
 
 export default async function ReceivePage({ searchParams }: { searchParams: Promise<{ sp?: string }> }) {
-  await requireUser();
   const { sp } = await searchParams;
-  const [locations, suppliers, product] = await Promise.all([
-    getLocationOptions(),
-    getSuppliers(),
-    sp ? getProduct(sp) : Promise.resolve(null),
-  ]);
+  const [user, [locations, suppliers, product]] = await withData(
+    requireUser(),
+    Promise.all([getLocationOptions(), getSuppliers(), sp ? getProduct(sp) : Promise.resolve(null)]),
+  );
 
   // Mở từ trang mặt hàng ("Nhập thêm hàng này") → điền sẵn dòng đầu
-  let initialProduct = null;
-  if (product?.isActive) {
-    const found = await quickSearchProducts(product.sku);
-    initialProduct = found.find((p) => p.id === product.id) ?? null;
-  }
+  const initialProduct: SearchItem | null = product?.isActive
+    ? {
+        id: product.id,
+        sku: product.sku,
+        name: product.name,
+        imageUrl: product.images[0]?.url ?? null,
+        unitName: product.unitName,
+        allowDecimal: product.allowDecimal,
+        totalQuantity: product.totalQuantity,
+        locations: product.stock.map((s) => ({ id: s.location_id, code: s.code, quantity: s.quantity })),
+        minStock: product.minStock,
+        categoryName: product.categoryName,
+        brandName: product.brandName,
+        materialName: product.materialName,
+        countryName: product.countryName,
+        connectionA: product.connectionA,
+        connectionB: product.connectionB,
+        tempMin: product.tempMin,
+        tempMax: product.tempMax,
+      }
+    : null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -36,7 +51,7 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
           Chưa có kệ nào để cất hàng. Quản trị cần tạo kho, khu, kệ ở mục Kho & Kệ trước.
         </p>
       ) : (
-        <ReceiptForm locations={locations} suppliers={suppliers} initialProduct={initialProduct} />
+        <ReceiptForm locations={locations} suppliers={suppliers} initialProduct={initialProduct} canCreate={isManager(user.role)} />
       )}
     </div>
   );

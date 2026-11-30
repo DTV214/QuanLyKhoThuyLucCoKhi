@@ -1,8 +1,10 @@
 import "server-only";
 
 import { shiftDate } from "@/lib/date";
+import { normText } from "@/lib/text";
 import { createServerSupabase } from "@/server/supabase/server";
-import type { HistoryFilters, MovementType } from "./schemas";
+import type { MovementType } from "./constants";
+import type { HistoryFilters } from "./schemas";
 
 export type MovementRow = {
   id: number;
@@ -21,17 +23,6 @@ export type MovementRow = {
   userId: string;
   docNo: string | null;
 };
-
-/** Chuẩn hoá chữ giống f_norm trong database: bỏ dấu, Φ → phi */
-export function normText(s: string) {
-  return s
-    .replace(/[ΦφØø⌀]\s*/g, "phi")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase()
-    .trim();
-}
 
 export const DEFAULT_DAYS = 30;
 

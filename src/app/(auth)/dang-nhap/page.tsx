@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { LoginForm } from "@/features/auth";
+import { LoginForm } from "@/features/auth/components/login-form";
 import { isSupabaseConfigured } from "@/lib/env";
+import { safePath } from "@/lib/safe-path";
+import { getCurrentUser } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
@@ -15,6 +18,8 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; loi?: string }>;
 }) {
   const { next, loi } = await searchParams;
+  // Cùng cách kiểm tra với các trang trong app (chữ ký phiên + trạng thái tài khoản) nên không thể lặp vô hạn
+  if (await getCurrentUser()) redirect(safePath(next));
   return (
     <div className="space-y-8">
       <div className="space-y-2">

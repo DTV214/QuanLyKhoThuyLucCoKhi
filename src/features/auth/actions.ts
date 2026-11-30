@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, type ActionResult } from "@/lib/action-result";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 import { safePath } from "@/lib/safe-path";
-import { getCurrentUser } from "@/server/auth/guard";
+import { getCurrentUserStrict } from "@/server/auth/guard";
 import { createAdminSupabase } from "@/server/supabase/admin";
 import { createServerSupabase } from "@/server/supabase/server";
 import { changePasswordSchema, forgotPasswordSchema, ownProfileSchema, setPasswordSchema, signInSchema } from "./schemas";
@@ -82,7 +82,7 @@ export async function setNewPassword(input: unknown): Promise<ActionResult<{ red
   const parsed = setPasswordSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
-  const user = await getCurrentUser();
+  const user = await getCurrentUserStrict();
   if (!user) return fail("Phiên đã hết hạn. Vui lòng mở lại link trong email hoặc đăng nhập lại.");
 
   const supabase = await createServerSupabase();
@@ -111,7 +111,7 @@ export async function changeOwnPassword(input: unknown): Promise<ActionResult> {
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
-  const user = await getCurrentUser();
+  const user = await getCurrentUserStrict();
   if (!user) return fail("Phiên đã hết hạn, vui lòng đăng nhập lại");
 
   const supabase = await createServerSupabase();
@@ -134,7 +134,7 @@ export async function updateOwnProfile(input: unknown): Promise<ActionResult> {
   if (!isSupabaseConfigured) return fail(NOT_CONFIGURED);
   const parsed = ownProfileSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
-  const user = await getCurrentUser();
+  const user = await getCurrentUserStrict();
   if (!user) return fail("Phiên đã hết hạn, vui lòng đăng nhập lại");
 
   const supabase = await createServerSupabase();

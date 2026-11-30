@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-export const RANGES = [7, 30, 90] as const;
+import { RANGES } from "./constants";
 
 /** Số ngày xem trên trang Báo cáo (?ngay=30) */
 export const reportFiltersSchema = z.object({

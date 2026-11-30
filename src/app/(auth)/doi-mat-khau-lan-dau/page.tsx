@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SetPasswordForm } from "@/features/auth";
+import { SetPasswordForm } from "@/features/auth/components/set-password-form";
 import { requireUser } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Đổi mật khẩu lần đầu" };
