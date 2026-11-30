@@ -11,4 +11,10 @@ const result = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", "
 
 // Next tự sửa các file này theo thư mục build → trả lại như cũ
 for (const [file, content] of keep) fs.writeFileSync(file, content);
-process.exit(result.status ?? 1);
+if (result.status !== 0) process.exit(result.status ?? 1);
+
+const check = spawnSync(process.execPath, ["scripts/check-manifest.mjs"], {
+  stdio: "inherit",
+  env: { ...process.env, NEXT_DIST_DIR: ".next-check" },
+});
+process.exit(check.status ?? 1);

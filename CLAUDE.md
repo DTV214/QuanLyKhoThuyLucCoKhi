@@ -52,6 +52,7 @@ docs/            tài liệu cho người và cho AI
 17. **Ảnh:** mọi người được **thêm** (`addProductImages` → `fn_add_product_images`); xoá / đổi ảnh chính chỉ quản lý. Xoá trên Cloudinary chỉ qua `destroyUnusedImages()`; một ảnh chỉ thuộc một mặt hàng.
 18. Trang đọc dữ liệu song song với kiểm tra quyền bằng `withData(requireUser(), …)`. Trả dữ liệu lớn qua API bằng `streamResponse()` (Vercel chặn phản hồi nguyên khối trên 4,5 MB).
 19. Ô số không được tự xoá dấu phẩy ("1,5" → "15"). JSX trong hộp thoại **đang đóng vẫn được tính**, nên phải chịu được giá trị `null`.
+20. **Không bỏ** `AvoidModuleIdZero` (`next.config.ts`) và `scripts/check-manifest.mjs` (chạy sau mỗi lần build): Next 15.5 làm mất component có mã webpack 0, khiến mọi trang sau đăng nhập lỗi 500 **chỉ trên Vercel**. Sau khi deploy phải kiểm tra web thật **khi đã đăng nhập**.
 
 ## Màu & thương hiệu
 - Tên hiển thị: **Kho Công ty Thành Danh VMC**. Logo: `src/components/layout/logo.tsx`.
