@@ -1,7 +1,10 @@
 import "server-only";
 
+import { fetchAll } from "@/server/supabase/fetch-all";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { WarehouseNode } from "./types";
+
+type LocationRow = { id: string; rack_id: string; level: number; bin: number | null; code: string; is_active: boolean };
 
 /** Toàn bộ sơ đồ kho: Kho → Khu → Kệ → Tầng, kèm số mặt hàng đang nằm trên mỗi tầng */
 export async function getWarehouseTree(): Promise<WarehouseNode[]> {
@@ -13,13 +16,17 @@ export async function getWarehouseTree(): Promise<WarehouseNode[]> {
       .from("racks")
       .select("id, zone_id, code, name, levels, description, is_active, level_width_mm, level_depth_mm, level_height_mm, level_max_load_kg")
       .order("code"),
-    supabase.from("locations").select("id, rack_id, level, bin, code, is_active").order("level"),
-    supabase.from("v_location_stock").select("location_id, product_count, total_quantity"),
+    fetchAll<LocationRow>((a, b) =>
+      supabase.from("locations").select("id, rack_id, level, bin, code, is_active").order("level").order("id").range(a, b),
+    ),
+    fetchAll<{ location_id: string; product_count: number }>((a, b) =>
+      supabase.from("v_location_stock").select("location_id, product_count").order("location_id").range(a, b),
+    ),
   ]);
-  const err = w.error ?? z.error ?? r.error ?? l.error ?? s.error;
+  const err = w.error ?? z.error ?? r.error;
   if (err) throw new Error(`Không tải được sơ đồ kho: ${err.message}`);
 
-  const stock = new Map((s.data ?? []).map((x) => [x.location_id as string, Number(x.product_count)]));
+  const stock = new Map(s.map((x) => [x.location_id, Number(x.product_count)]));
 
   return (w.data ?? []).map((wh) => ({
     id: wh.id,
@@ -39,7 +46,7 @@ export async function getWarehouseTree(): Promise<WarehouseNode[]> {
         racks: (r.data ?? [])
           .filter((rk) => rk.zone_id === zn.id)
           .map((rk) => {
-            const levels = (l.data ?? [])
+            const levels = l
               .filter((loc) => loc.rack_id === rk.id)
               .map((loc) => ({
                 id: loc.id,

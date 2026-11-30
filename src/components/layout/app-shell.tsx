@@ -22,7 +22,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6">
-          <Logo className="min-w-0 lg:hidden [&_svg]:size-9" />
+          <Logo compact className="min-w-0 lg:hidden [&_svg]:size-9" />
           <div className="hidden lg:block" />
           {/* Chỉ 1 ô tìm nhanh (phím Ctrl+K gắn vào đây) */}
           <div className="flex items-center gap-2">

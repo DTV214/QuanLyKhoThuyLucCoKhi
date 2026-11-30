@@ -21,7 +21,7 @@
 |---|---|---|
 | Route | `src/middleware.ts` | chưa đăng nhập → `/dang-nhap` |
 | Trang | `src/server/auth/guard.ts` → `requireRole()` trong `page.tsx` | staff vào `/nguoi-dung` → về trang chủ |
-| Server Action | `requireRole()` đầu mỗi action | chặn gọi action trái phép |
+| Server Action, Route Handler | `authorizeAction([...])` ở dòng đầu | chặn gọi action trái phép |
 | Database | RLS + `fn_require_role()` trong RPC | chặn cuối cùng, kể cả gọi thẳng API |
 
 Hằng số role và nhãn tiếng Việt: `src/lib/roles.ts`.

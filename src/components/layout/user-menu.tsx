@@ -21,7 +21,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
         </Avatar>
       </Link>
       <Link href="/tai-khoan" className="hidden rounded-lg px-2 py-1 leading-tight hover:bg-muted sm:block" title="Tài khoản của tôi">
-        <div className="font-semibold">{user.fullName}</div>
+        <div className="max-w-48 truncate font-semibold">{user.fullName}</div>
         <Badge variant="secondary" className="mt-0.5">
           {ROLE_LABEL[user.role]}
         </Badge>

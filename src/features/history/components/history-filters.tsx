@@ -1,11 +1,11 @@
 "use client";
 
 import { Loader2, Search, X } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { SCROLL_ROW } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { MOVEMENT_TYPES, TYPE_LABEL } from "../schemas";
@@ -24,22 +24,9 @@ export function HistoryFilters({
   /** đang lọc theo 1 mặt hàng cụ thể (từ trang mặt hàng) */
   productName: string | null;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const { params, update, pending } = useUrlFilters();
   const [q, setQ] = useState(params.get("q") ?? "");
   const first = useRef(true);
-
-  function update(patch: Record<string, string | null>) {
-    const next = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    next.delete("so");
-    startTransition(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
-  }
 
   useEffect(() => {
     if (first.current) {
@@ -48,8 +35,7 @@ export function HistoryFilters({
     }
     const t = setTimeout(() => update({ q: q.trim() || null }), 400);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, update]);
 
   const type = params.get("loai");
   const hasFilter = ["tu", "den", "loai", "sp", "q", "nguoi"].some((k) => params.get(k));
@@ -90,12 +76,12 @@ export function HistoryFilters({
       </div>
 
       <div className={cn("grid gap-3", people ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 lg:grid-cols-3")}>
-        <div className="space-y-1">
+        <div className="col-span-2 space-y-1 sm:col-span-1">
           <Label htmlFor="h-tu" className="text-sm">Từ ngày</Label>
           <Input id="h-tu" type="date" className={input} value={params.get("tu") ?? defaultFrom} max={defaultTo}
             onChange={(e) => update({ tu: e.target.value || null })} />
         </div>
-        <div className="space-y-1">
+        <div className="col-span-2 space-y-1 sm:col-span-1">
           <Label htmlFor="h-den" className="text-sm">Đến ngày</Label>
           <Input id="h-den" type="date" className={input} value={params.get("den") ?? defaultTo} max={defaultTo}
             onChange={(e) => update({ den: e.target.value || null })} />
@@ -119,7 +105,10 @@ export function HistoryFilters({
       </div>
 
       {hasFilter && (
-        <Button variant="ghost" size="lg" onClick={() => update({ tu: null, den: null, loai: null, sp: null, q: null, nguoi: null })}>
+        <Button variant="ghost" size="lg" onClick={() => {
+            setQ("");
+            update({ tu: null, den: null, loai: null, sp: null, q: null, nguoi: null });
+          }}>
           <X /> Bỏ hết bộ lọc
         </Button>
       )}

@@ -41,11 +41,11 @@ export function QuickSearch() {
         variant="outline"
         size="lg"
         onClick={() => setOpen(true)}
-        className="h-11 justify-start gap-2 text-muted-foreground max-sm:size-11 max-sm:justify-center sm:w-64"
+        className="h-11 justify-start gap-2 text-muted-foreground max-lg:size-11 max-lg:justify-center lg:w-64"
         aria-label="Tìm nhanh mặt hàng"
       >
         <Search className="size-5 text-primary" />
-        <span className="max-sm:sr-only">Tìm nhanh…</span>
+        <span className="max-lg:sr-only">Tìm nhanh…</span>
         <kbd className="ml-auto hidden rounded border bg-muted px-1.5 text-xs lg:inline">Ctrl K</kbd>
       </Button>
 

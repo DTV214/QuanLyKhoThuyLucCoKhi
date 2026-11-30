@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, type ActionResult } from "@/lib/action-result";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
+import { safePath } from "@/lib/safe-path";
 import { getCurrentUser } from "@/server/auth/guard";
 import { createAdminSupabase } from "@/server/supabase/admin";
 import { createServerSupabase } from "@/server/supabase/server";
@@ -20,11 +21,6 @@ async function isRecentRecoverySession(supabase: Awaited<ReturnType<typeof creat
   return (data?.currentAuthenticationMethods ?? []).some(
     (m) => typeof m === "object" && m.method === "recovery" && now - m.timestamp < RECOVERY_WINDOW_SECONDS,
   );
-}
-
-/** Chỉ cho chuyển hướng nội bộ, chống open-redirect */
-function safeNext(next?: string) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/tim-hang";
 }
 
 export async function signIn(input: unknown): Promise<ActionResult<{ redirectTo: string }>> {
@@ -55,7 +51,7 @@ export async function signIn(input: unknown): Promise<ActionResult<{ redirectTo:
   }
 
   return ok({
-    redirectTo: profile.must_change_password ? "/doi-mat-khau-lan-dau" : safeNext(parsed.data.next),
+    redirectTo: profile.must_change_password ? "/doi-mat-khau-lan-dau" : safePath(parsed.data.next),
   });
 }
 

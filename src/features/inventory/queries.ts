@@ -1,5 +1,6 @@
 import "server-only";
 
+import { fetchAll } from "@/server/supabase/fetch-all";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { LocationOption } from "./types";
 
@@ -21,14 +22,16 @@ type Row = {
 /** Mọi vị trí đang dùng được (kho, khu, kệ, tầng đều đang hoạt động), sắp theo mã */
 export async function getLocationOptions(): Promise<LocationOption[]> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
+  const data = await fetchAll<Row>((a, b) =>
+    supabase
     .from("locations")
     .select("id, code, level, bin, racks(id, code, name, description, is_active, zones(code, name, is_active, warehouses(code, name, is_active)))")
     .eq("is_active", true)
-    .order("code");
-  if (error) throw new Error(`Không tải được danh sách vị trí: ${error.message}`);
+    .order("code")
+    .range(a, b),
+  );
 
-  return ((data ?? []) as unknown as Row[])
+  return data
     .filter((l) => l.racks.is_active && l.racks.zones.is_active && l.racks.zones.warehouses.is_active)
     .map((l) => {
       const w = l.racks.zones.warehouses;

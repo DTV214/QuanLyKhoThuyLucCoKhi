@@ -32,7 +32,7 @@ Không ai tự thao tác lên chính mình qua các action này; không ai thao 
 | `transferStock({ productId, fromLocationId, toLocationId, quantity, date?, note? })` | `fn_transfer` | mọi role | ✅ |
 | `adjustStock({ productId, locationId, counted, reason })` | `fn_adjust` | owner, admin | ✅ |
 | `quickSearchProducts(q)` → `QuickProduct[]` | `fn_search_products` | mọi role | ✅ |
-| `reverseMovement(id, reason)` | `fn_reverse_movement` | owner, admin | ⏳ (GĐ 7, trang Lịch sử) |
+| `reverseMovement({ id, reason })` (`features/history/actions.ts`) | `fn_reverse_movement` | owner, admin | ✅ |
 
 ## locations (`src/features/locations/actions.ts`) — owner, admin
 | Action | Mô tả | Trạng thái |
@@ -65,5 +65,7 @@ Không ai tự thao tác lên chính mình qua các action này; không ai thao 
 ## Route Handlers (`src/app/**/route.ts`)
 | Route | Mô tả | Trạng thái |
 |---|---|---|
+| `GET /api/bao-cao/ton-kho` | Tải Excel tồn kho (owner, admin) | ✅ |
+| `GET /api/bao-cao/nhap-xuat?tu=&den=` | Tải Excel nhập / xuất theo ngày (owner, admin) | ✅ |
 | `GET /auth/callback?code&next` | Đổi code trong link email thành phiên đăng nhập | ✅ |
 | `POST /api/upload/signature` | Ký upload ảnh mặt hàng lên Cloudinary (owner/admin; chỉ thư mục `…/mat-hang`, định dạng jpg/png/webp) | ✅ |

@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/common/coming-soon";
+import { ReportView } from "@/features/reports";
+import { getReport } from "@/features/reports/queries";
+import { reportFiltersSchema } from "@/features/reports/schemas";
+import { shiftDate, todayISO } from "@/lib/date";
 import { requireRole } from "@/server/auth/guard";
 
 export const metadata: Metadata = { title: "Báo cáo" };
 
-export default async function Page() {
+export default async function ReportPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireRole(["owner", "admin"]);
+  const { ngay: days } = reportFiltersSchema.parse(await searchParams);
+  const today = todayISO();
+  const from = shiftDate(today, -(days - 1)); // tính cả hôm nay
+  const report = await getReport(from, today);
+
   return (
-    <ComingSoon
-      title="Báo cáo"
-      phase="Giai đoạn 7"
-      items={["Tổng mặt hàng, hàng sắp hết, nhập/xuất hôm nay", "Biểu đồ 30 ngày, top hàng xuất nhiều", "Xuất Excel tồn kho"]}
-    />
+    <div className="mx-auto max-w-7xl space-y-5">
+      <div>
+        <h1 className="text-3xl font-bold">Báo cáo</h1>
+        <p className="text-base text-muted-foreground">Tình hình kho hôm nay và hoạt động nhập, lấy hàng.</p>
+      </div>
+      <ReportView {...report} days={days} from={from} today={today} />
+    </div>
   );
 }

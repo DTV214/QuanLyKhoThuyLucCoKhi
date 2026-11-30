@@ -5,6 +5,11 @@ export function todayISO(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 }
 
+/** Ngày theo giờ Việt Nam (YYYY-MM-DD). Không cắt chuỗi ISO vì chuỗi đó là giờ UTC. */
+export function toVnDate(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(typeof value === "string" ? new Date(value) : value);
+}
+
 /** 26/11/2026 */
 export function formatDate(value: string | Date): string {
   const d = typeof value === "string" ? new Date(value) : value;
@@ -22,4 +27,11 @@ export function formatDateTime(value: string | Date): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
+}
+
+/** Cộng / trừ số ngày: shiftDate("2026-11-30", -1) → "2026-11-29" */
+export function shiftDate(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }

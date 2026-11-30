@@ -14,6 +14,11 @@ export const TYPE_LABEL: Record<MovementType, string> = {
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
+  // chặn ngày không có thật: 2026-99-99, 2026-02-31
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+  })
   .optional()
   .catch(undefined);
 

@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate, formatDateTime } from "@/lib/date";
+import { formatDate, formatDateTime, toVnDate } from "@/lib/date";
 import { formatQty } from "@/lib/format";
 import { DIALOG_MOBILE_FULL, STICKY_ACTIONS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -30,9 +30,9 @@ const TYPE_STYLE: Record<MovementRow["type"], string> = {
 /** "+12" / "−5" / "12" theo hướng thay đổi tồn kho */
 function signed(m: MovementRow) {
   const q = formatQty(m.quantity);
-  if (m.type === "IN" || (m.type === "ADJUST" && m.to)) return `+${q}`;
-  if (m.type === "OUT" || (m.type === "ADJUST" && m.from)) return `−${q}`;
-  return q;
+  // Chuyển chỗ: tổng tồn không đổi → không có dấu (kể cả khi huỷ một lần chuyển)
+  if (m.from && m.to) return q;
+  return m.to ? `+${q}` : `−${q}`;
 }
 
 function Where({ m }: { m: MovementRow }) {
@@ -77,7 +77,6 @@ export function HistoryList({ rows, canReverse }: { rows: MovementRow[]; canReve
               <TableHead>Mặt hàng</TableHead>
               <TableHead className="text-right">Số lượng</TableHead>
               <TableHead>Vị trí</TableHead>
-              <TableHead>Người làm</TableHead>
               <TableHead>Ghi chú</TableHead>
               {canReverse && <TableHead className="pr-5" />}
             </TableRow>
@@ -87,10 +86,11 @@ export function HistoryList({ rows, canReverse }: { rows: MovementRow[]; canReve
               <TableRow key={m.id} className={cn(m.reversed && "opacity-60")}>
                 <TableCell className="pl-5 whitespace-nowrap">
                   <span className="block">{formatDateTime(m.createdAt)}</span>
-                  {m.date !== m.createdAt.slice(0, 10) && <span className="text-sm text-muted-foreground">Ngày ghi: {formatDate(m.date)}</span>}
+                  <span className="block text-sm text-muted-foreground">{m.userName ?? "—"}</span>
+                  {m.date !== toVnDate(m.createdAt) && <span className="text-sm text-muted-foreground">Ngày ghi: {formatDate(m.date)}</span>}
                 </TableCell>
                 <TableCell><TypeBadge m={m} /></TableCell>
-                <TableCell className="max-w-72 whitespace-normal">
+                <TableCell className="min-w-44 whitespace-normal">
                   <Link href={`/mat-hang/${m.product.id}`} className="font-medium hover:underline">{m.product.name}</Link>
                   <span className="block font-mono text-sm text-muted-foreground">{m.product.sku}</span>
                 </TableCell>
@@ -98,7 +98,6 @@ export function HistoryList({ rows, canReverse }: { rows: MovementRow[]; canReve
                   {signed(m)} <span className="text-sm font-normal text-muted-foreground">{m.product.unit.toLowerCase()}</span>
                 </TableCell>
                 <TableCell><Where m={m} /></TableCell>
-                <TableCell>{m.userName ?? "—"}</TableCell>
                 <TableCell className="max-w-56 whitespace-normal text-muted-foreground">
                   {m.note}
                   {m.docNo && <span className="block font-mono text-sm">{m.docNo}</span>}

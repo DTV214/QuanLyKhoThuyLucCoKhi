@@ -146,8 +146,15 @@ export async function discardUploadedImages(publicIds: unknown): Promise<ActionR
   }
   // Không xoá ảnh đang thuộc một mặt hàng đã lưu
   const supabase = await createServerSupabase();
-  const { data } = await supabase.from("products").select("images");
-  const used = new Set((data ?? []).flatMap((p) => ((p.images ?? []) as { publicId: string }[]).map((i) => i.publicId)));
-  await destroyImages((publicIds as string[]).filter((p) => !used.has(p)));
+  const unused: string[] = [];
+  for (const publicId of publicIds as string[]) {
+    const { count, error } = await supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .contains("images", JSON.stringify([{ publicId }]));
+    // Không chắc chắn (lỗi mạng…) thì GIỮ ảnh lại, thà thừa còn hơn xoá nhầm
+    if (!error && count === 0) unused.push(publicId);
+  }
+  await destroyImages(unused);
   return ok(undefined);
 }

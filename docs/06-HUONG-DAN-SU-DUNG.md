@@ -95,9 +95,9 @@ Máy tính: bấm **Đăng xuất** ở góc trên bên phải. Điện thoại:
 |---|---|---|
 | **Tìm hàng** | tất cả | tìm hàng, xem vị trí & thông số, **lấy hàng**, chuyển; quản lý thêm/sửa mặt hàng, kiểm kê |
 | **Nhập hàng** | tất cả | phiếu nhập nhiều dòng |
-| **Lịch sử** | tất cả | xem ai lấy/nhập gì *(giai đoạn 7)* |
+| **Lịch sử** | tất cả | xem ai lấy/nhập gì (nhân viên chỉ thấy của mình); quản lý huỷ thao tác ghi nhầm |
 | **Kho & Kệ** | tất cả | xem sơ đồ kho; quản lý sửa kho/khu/kệ |
-| **Báo cáo** | ông chủ, quản trị | *(giai đoạn 7)* |
+| **Báo cáo** | ông chủ, quản trị | số liệu hôm nay, biểu đồ, hàng cần nhập thêm, xuất Excel |
 | **Người dùng** | ông chủ, quản trị | tạo và quản lý tài khoản |
 
 Trên điện thoại và máy tính bảng, menu nằm ở **dưới cùng màn hình**: 4 mục chính và nút **Thêm** (☰) — bấm vào để thấy Báo cáo, Người dùng, **Tài khoản của tôi** và **Đăng xuất**.
@@ -225,6 +225,22 @@ Kho & Kệ → bấm kệ → **Sửa kệ / số tầng** → điền chiều n
 ## E4. Thông báo & tự cập nhật
 - **Số tồn tự cập nhật**: khi người khác nhập/lấy/chuyển hàng, trang Tìm hàng, trang mặt hàng và Kho & Kệ tự đổi số sau khoảng 1–2 giây, không cần tải lại.
 - **Chuông 🔔** (ông chủ, quản trị — góc trên bên phải): số đỏ = thông báo chưa đọc. Có thông báo khi nhân viên **lấy hàng**, **nhập phiếu**, khi hàng **sắp hết** (≤ tồn tối thiểu) và khi có **kiểm kê**. Thông báo mới cũng hiện ô nhỏ ở đầu màn hình. Bấm vào thông báo để mở mặt hàng; **Đã đọc hết** để xoá số đỏ.
+
+## E5. Lịch sử và huỷ thao tác ghi nhầm
+Menu **Lịch sử** (mặc định 30 ngày gần nhất). Lọc theo loại thao tác, ngày, mặt hàng; quản lý lọc thêm theo **người làm**. Muốn xem riêng một mặt hàng: mở trang mặt hàng → **Lịch sử mặt hàng này**.
+
+**Huỷ thao tác ghi nhầm** (ông chủ, quản trị):
+1. Bấm **Huỷ** ở dòng ghi nhầm.
+2. Đọc dòng xanh cho biết sẽ xảy ra gì, vd *"Trả lại 5 cái vào K1-A-01-T2"*.
+3. Ghi **lý do** → **Huỷ thao tác**.
+
+Dòng cũ không bị xoá mà có nhãn **Đã huỷ**, kèm một dòng **Huỷ thao tác** mới. Mỗi dòng chỉ huỷ được một lần. Không huỷ được lần nhập nếu hàng đó đã bị lấy bớt.
+
+## E6. Báo cáo và xuất Excel (ông chủ, quản trị)
+- **Ô số liệu**: mặt hàng đang bán, hết hàng, sắp hết, nhập và lấy hôm nay. Thao tác đã huỷ không được tính.
+- **Biểu đồ**: chọn 7 / 30 / 90 ngày. Chạm vào cột để xem số của ngày đó, hoặc mở **Xem dạng bảng số**.
+- **Cần nhập thêm**: hàng đã hết hoặc sắp hết, bấm **Nhập** để mở phiếu nhập điền sẵn mặt hàng.
+- **Xuất Excel**: *Tồn kho* (tổng tồn và tồn từng vị trí) hoặc *Nhập / xuất* theo khoảng ngày.
 
 ## F. Danh mục hàng hoá (ông chủ, quản trị)
 

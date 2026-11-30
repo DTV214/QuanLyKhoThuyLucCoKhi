@@ -27,8 +27,9 @@ npm run dev      # mở http://localhost:3000
 ```ts
 "use server";                                       // 1. chạy trên Node.js
 export async function takeStock(input: unknown) {
-  const user = await requireUser();                 // 2. đã đăng nhập chưa?
-  const data = takeStockSchema.parse(input);        // 3. dữ liệu có hợp lệ không? (Zod)
+  if (!(await authorizeAction())) return fail("Hãy đăng nhập lại");  // 2. đã đăng nhập, đủ quyền chưa?
+  const parsed = takeStockSchema.safeParse(input);  // 3. dữ liệu có hợp lệ không? (Zod)
+  if (!parsed.success) return fromZodError(parsed.error);
   const supabase = await createServerSupabase();    // 4. kết nối DB bằng phiên của user
   const { data: r, error } = await supabase.rpc("fn_stock_out", { ... });  // 5. gọi DB
   if (error) return fail(mapDbError(error));        // 6. lỗi → câu tiếng Việt
@@ -38,10 +39,22 @@ export async function takeStock(input: unknown) {
 ```
 Ở client chỉ cần: `const res = await takeStock({...})` — Next.js tự gửi request lên server.
 
+## Vì sao dùng `actions.ts` mà không phải `routes/` + `controllers/`?
+- **Node.js không quy định kiến trúc.** Node.js chỉ là môi trường chạy JavaScript trên máy chủ. `routes/ → controllers/ → services/` là cách sắp xếp quen thuộc của **Express / NestJS**. `actions.ts` là cách của **Next.js** (Server Actions).
+- Cùng là "bấm nút → máy chủ xử lý", nhưng Server Action không phải tự viết URL, `fetch`, đổi JSON. Kiểu dữ liệu được TypeScript kiểm tra từ giao diện tới máy chủ.
+- **Lưu ý:** mỗi hàm `export` trong file `"use server"` là một địa chỉ POST mà người ngoài có thể gọi. Vì vậy hàm nào cũng phải kiểm tra quyền và kiểm tra dữ liệu trước.
+
+| Cần làm gì | Dùng |
+|---|---|
+| Ghi dữ liệu từ giao diện của mình | `actions.ts` |
+| Đọc dữ liệu để hiện trang | `queries.ts` (gọi trong `page.tsx`) |
+| Trả về tệp, hoặc cho hệ thống / app khác gọi vào | `app/api/**/route.ts` |
+
 ## Gỡ lỗi
+- **Đang chạy `npm run dev` thì không chạy `npm run build`**: hai lệnh dùng chung thư mục `.next` và làm hỏng nhau (lỗi lạ như `no direct app page entry found`). Cần build thử thì dùng `npm run build:check`. Lỡ bị rồi thì tắt dev, xoá thư mục `.next`, chạy lại.
 - `console.log()` trong file server → in ra **cửa sổ terminal** đang chạy `npm run dev`, không phải F12.
 - `console.log()` trong file `"use client"` → in ra **F12 → Console** của trình duyệt.
-- Lỗi TypeScript: `npm run typecheck`. Lỗi build: `npm run build`.
+- Lỗi TypeScript: `npm run typecheck`. Build thử: `npm run build:check`.
 
 ## Khi nào cần server Express riêng?
 Khi có app di động/hệ thống khác gọi vào nhiều, hoặc tác vụ chạy nền dài. Lúc đó chuyển `src/server/**` + logic trong `actions.ts` sang Express; database và RPC giữ nguyên.

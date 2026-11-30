@@ -36,7 +36,7 @@ profiles (role, status) ────────┴── user_id     notificati
 | Hàm | Ai | Việc |
 |---|---|---|
 | `fn_stock_out(product, location, qty, date?, note?, document?)` | mọi role | Lấy hàng. Khoá dòng, báo lỗi nếu không đủ. Trả `{remaining_at_location, total_remaining, location_code}` |
-| `fn_stock_in(product, location, qty, date?, note?, document?)` | mọi role | Nhập hàng |
+| `fn_stock_in(...)` | **nội bộ** (migration 008) | Chỉ `fn_create_receipt` gọi, giao diện không gọi thẳng |
 | `fn_transfer(product, from, to, qty, date?, note?, document?)` | mọi role | Chuyển kho/kệ |
 | `fn_adjust(product, location, counted, reason, document?)` | owner, admin | Kiểm kê: đặt số thực tế |
 | `fn_reverse_movement(movement_id, reason)` | owner, admin | Phiếu đảo, mỗi dòng chỉ đảo 1 lần |
@@ -64,6 +64,15 @@ Mã lỗi: `42501` không có quyền · `P0001` không đủ hàng · `P0002` k
 - `products.extra_specs jsonb` — "Thông số khác" [{label, value}] ≤ 30, có trong chuỗi tìm kiếm.
 - `fn_create_receipt(p_lines, p_date?, p_supplier_id?, p_reference_no?, p_note?)` — tạo phiếu `PN…` + gọi `fn_stock_in` từng dòng trong 1 giao dịch; lỗi dòng N → "Dòng N: …" và huỷ cả phiếu; báo quản lý.
 - Trigger `stock_movements_date` + `fn_check_date`: ngày nhập/xuất không sau hôm nay, không cũ hơn 1 năm.
+
+## Báo cáo & lịch sử (migration 007)
+- View `v_effective_movements`: bỏ phiếu đảo và thao tác đã bị huỷ. `fn_report_summary`, `fn_report_daily`, `fn_report_top_out`, `fn_report_low_stock` (theo RLS người xem).
+- `fn_reversed_ids(ids)`: thao tác nào đã bị huỷ (để nhân viên cũng thấy nhãn "Đã huỷ").
+
+## Vá bảo mật (migration 008)
+- **Danh sách hàm được phép gọi**: thu hồi EXECUTE của `public, anon, authenticated` trên mọi hàm rồi cấp lại đúng hàm cần. Hàm nội bộ (`fn_notify_managers`, `fn_stock_in`, `fn_check_low_stock`…) không gọi được từ ngoài.
+- `fn_check_number`: chặn `NaN`, vô cực, quá 3 số lẻ, số lẻ của hàng đếm theo cái (cả khi kiểm kê). Thêm ràng buộc chặn `NaN` ở `inventory`, `stock_movements`.
+- Không tự tắt được `must_change_password`. Không tạo thẳng `stock_documents`. Dòng hàng chỉ gắn vào phiếu của chính mình. Thông báo chỉ sửa được cột `read_at`.
 
 ## RLS tóm tắt
 - Danh mục + mặt hàng + tồn kho: ai đang `active` đều **xem**; chỉ owner/admin **thêm/sửa**; chỉ owner **xoá**.

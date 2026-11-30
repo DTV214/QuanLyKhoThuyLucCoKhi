@@ -1,11 +1,11 @@
 "use client";
 
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { SCROLL_ROW } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { CONNECTION_OPTIONS, MEDIA_OPTIONS } from "../constants";
@@ -23,24 +23,11 @@ const FILTER_KEYS = ["kho", "loai", "hang", "vatlieu", "xuatxu", "moichat", "nhi
 
 /** Ô tìm + bộ lọc. Mọi lựa chọn lưu trên URL → gửi link cho người khác được, bấm Back vẫn giữ. */
 export function SearchFilters({ options }: { options: ProductFormOptions }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const { params, update, pending } = useUrlFilters();
   const [q, setQ] = useState(params.get("q") ?? "");
   const activeCount = FILTER_KEYS.filter((k) => params.get(k)).length;
   const [open, setOpen] = useState(activeCount > 0);
   const first = useRef(true);
-
-  function update(patch: Record<string, string | null>) {
-    const next = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    next.delete("so"); // đổi điều kiện → về trang đầu
-    startTransition(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
-  }
 
   // Gõ tới đâu tìm tới đó (chờ 400ms sau khi ngừng gõ)
   useEffect(() => {
@@ -50,8 +37,7 @@ export function SearchFilters({ options }: { options: ProductFormOptions }) {
     }
     const t = setTimeout(() => update({ q: q.trim() || null }), 400);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, update]);
 
   const select = "h-12 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-base";
 

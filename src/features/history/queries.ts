@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shiftDate } from "@/lib/date";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { HistoryFilters, MovementType } from "./schemas";
 
@@ -115,10 +116,4 @@ export async function listPeople(): Promise<{ id: string; name: string }[]> {
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("profiles").select("id, full_name").order("full_name");
   return (data ?? []).map((p) => ({ id: p.id, name: p.full_name }));
-}
-
-export function shiftDate(iso: string, days: number) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }

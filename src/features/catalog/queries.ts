@@ -1,5 +1,6 @@
 import "server-only";
 
+import { fetchAll } from "@/server/supabase/fetch-all";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { SpecField } from "./schemas";
 
@@ -33,10 +34,14 @@ export async function getCatalog(): Promise<Catalog> {
     supabase.from("countries").select("id, code, name").order("name"),
     supabase.from("units").select("id, code, name, allow_decimal").order("name"),
     supabase.from("suppliers").select("id, name, phone, address").order("name"),
-    supabase.from("products").select("category_id, brand_id, material_id, country_id, unit_id"),
-    supabase.from("stock_documents").select("supplier_id").not("supplier_id", "is", null),
+    fetchAll<Record<string, unknown>>((a, b) =>
+      supabase.from("products").select("category_id, brand_id, material_id, country_id, unit_id").order("id").range(a, b),
+    ),
+    fetchAll<Record<string, unknown>>((a, b) =>
+      supabase.from("stock_documents").select("supplier_id").not("supplier_id", "is", null).order("id").range(a, b),
+    ),
   ]);
-  const err = cat.error ?? br.error ?? ma.error ?? co.error ?? un.error ?? su.error ?? pr.error ?? doc.error;
+  const err = cat.error ?? br.error ?? ma.error ?? co.error ?? un.error ?? su.error;
   if (err) throw new Error(`Không tải được danh mục: ${err.message}`);
 
   const count = (rows: Record<string, unknown>[] | null, key: string) => {
@@ -47,7 +52,7 @@ export async function getCatalog(): Promise<Catalog> {
     }
     return m;
   };
-  const products = pr.data ?? [];
+  const products = pr;
   const byCat = count(products, "category_id");
   const childCount = count(cat.data ?? [], "parent_id");
   const withUsage = (rows: Record<string, unknown>[] | null, usage: Map<string, number>) =>
@@ -67,6 +72,6 @@ export async function getCatalog(): Promise<Catalog> {
     materials: withUsage(ma.data, count(products, "material_id")),
     countries: withUsage(co.data, count(products, "country_id")),
     units: withUsage(un.data, count(products, "unit_id")),
-    suppliers: withUsage(su.data, count(doc.data, "supplier_id")),
+    suppliers: withUsage(su.data, count(doc, "supplier_id")),
   };
 }

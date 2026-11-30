@@ -10,11 +10,12 @@ Web app nội bộ quản lý kho linh kiện thủy lực / khí nén / cơ kh�
 - Supabase: Postgres + Auth (email/mật khẩu, **không** OAuth, **không** đăng ký công khai) + Realtime + RLS.
 - Cloudinary: ảnh sản phẩm (upload có chữ ký từ server).
 - UI: shadcn/ui (radix-nova) là chuẩn. Magic UI / Aceternity / React Bits chỉ để trang trí (login, banner) → đặt trong `src/components/magic/`.
-- Zod validate mọi input ở cả client và server. TanStack Query cho dữ liệu client. `sonner` cho toast.
+- Zod validate mọi input ở cả client và server. Dữ liệu đọc ở Server Component (`queries.ts`), làm mới bằng `revalidatePath` / `router.refresh()` (TanStack Query, react-hook-form có cài nhưng chưa dùng). `sonner` cho toast.
 
 ## Lệnh
 - `npm run dev` — chạy dev (http://localhost:3000)
-- `npm run build` / `npm run lint` / `npm run typecheck`
+- `npm run build:check` / `npm run lint` / `npm run typecheck`. **Không chạy `npm run build` khi dev đang chạy** (chung `.next`, hỏng cả hai).
+- `npm run db:migrate` — do người dùng tự chạy (cần mật khẩu database)
 - `npm run db:types` — sinh `src/types/database.ts` từ Supabase (cần Supabase CLI + `SUPABASE_PROJECT_ID`)
 
 ## Cấu trúc (feature-based)
@@ -29,7 +30,7 @@ docs/            tài liệu cho người và cho AI
 ```
 
 ## Quy tắc bắt buộc
-1. **Không bao giờ UPDATE bảng `inventory` trực tiếp.** Mọi thay đổi số lượng đi qua RPC Postgres: `fn_stock_in`, `fn_stock_out`, `fn_transfer`, `fn_adjust`, `fn_reverse_movement`.
+1. **Không bao giờ UPDATE bảng `inventory` trực tiếp.** Mọi thay đổi số lượng đi qua RPC Postgres: `fn_create_receipt` (nhập), `fn_stock_out`, `fn_transfer`, `fn_adjust`, `fn_reverse_movement`.
 2. `stock_movements` và `audit_logs` chỉ INSERT — không sửa, không xoá. Sửa sai bằng **phiếu đảo** (`fn_reverse_movement`).
 3. Page/layout: `await requireUser()` / `await requireRole([...])` (redirect). Server Action: `const actor = await authorizeAction([...]); if (!actor) return fail(...)` rồi `schema.safeParse(input)` (`src/server/auth/guard.ts`).
 4. File trong `src/server/**` có `import "server-only"`. `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDINARY_API_SECRET` chỉ được đọc ở đây.
@@ -41,6 +42,9 @@ docs/            tài liệu cho người và cho AI
 10. Server Action trả về `ActionResult<T>` (`src/lib/action-result.ts`), không throw lỗi ra client.
 11. **Responsive là điều kiện xong** của mọi trang: kiểm tra 375px / 768px / 1280px theo mục R trong `docs/07-LO-TRINH.md` (không cuộn ngang, bảng → thẻ dưới 768px, vùng chạm ≥ 44px, hộp thoại vừa màn hình điện thoại).
 12. Trợ lý AI (GĐ 8) chỉ có tool **đọc**; mọi câu trả lời kỹ thuật kèm dòng lưu ý "thông tin do AI viết, kiểm tra catalogue/Google".
+13. **Hàm SQL mới**: luôn `revoke execute ... from public, anon, authenticated` rồi chỉ `grant ... to authenticated` nếu giao diện cần gọi. Supabase tự cấp quyền gọi hàm cho `authenticated`, chỉ revoke `public, anon` là chưa đủ (lỗ hổng đã vá ở migration 008). Số lượng phải qua `fn_check_number` / `fn_validate_qty` (chặn `NaN`).
+14. Supabase trả **tối đa 1.000 dòng** mỗi lần đọc mà không báo. Bảng có thể lớn (mặt hàng, vị trí, lịch sử) thì dùng `fetchAll()` (`src/server/supabase/fetch-all.ts`) hoặc phân trang. Không bao giờ dựa vào danh sách có thể bị cắt để quyết định **xoá**.
+15. Bộ lọc trên URL dùng `useUrlFilters()`; chuyển hướng theo tham số người dùng dùng `safePath()`; lấy ngày từ thời điểm dùng `toVnDate()` (không cắt chuỗi ISO vì đó là giờ UTC).
 
 ## Màu & thương hiệu
 - Tên hiển thị: **Kho Công ty Thành Danh VMC**. Logo: `src/components/layout/logo.tsx`.
