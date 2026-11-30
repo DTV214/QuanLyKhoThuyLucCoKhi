@@ -10,7 +10,7 @@ import { createAdminSupabase } from "@/server/supabase/admin";
 import { createServerSupabase } from "@/server/supabase/server";
 import { changePasswordSchema, forgotPasswordSchema, ownProfileSchema, setPasswordSchema, signInSchema } from "./schemas";
 
-const NOT_CONFIGURED = "Hệ thống chưa được cấu hình Supabase (.env.local)";
+const NOT_CONFIGURED = "Hệ thống chưa kết nối được dữ liệu. Vui lòng báo quản trị.";
 
 const RECOVERY_WINDOW_SECONDS = 15 * 60;
 
