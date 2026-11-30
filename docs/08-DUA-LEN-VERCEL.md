@@ -21,6 +21,8 @@ Làm lần lượt từ trên xuống. Mật khẩu và khoá bí mật **chỉ 
 
 ## 3. Biến môi trường (Settings → Environment Variables)
 
+**Cách nhanh:** chạy `npm run vercel:env -- https://ten-du-an.vercel.app` để tạo file `.env.vercel` gồm đủ 8 biến, rồi trên Vercel chọn **Import .env**, môi trường **Production**, bấm **Save**. Xong thì **xoá file** `.env.vercel`.
+
 | Tên | Lấy ở đâu | Bí mật? |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | giống `.env.local` | không |
